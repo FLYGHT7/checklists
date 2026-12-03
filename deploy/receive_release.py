@@ -156,11 +156,17 @@ def prune(root, keep):
 
 # ── build / runtime steps ─────────────────────────────────────────────────────
 
+def redact(text):
+    """Hide credentials in URLs (scheme://user:password@host) before logging."""
+    return re.sub(r"(\w+://[^:/@\s]*):[^@\s]*@", r"\1:***@", text)
+
+
 def run(cmd, env, cwd=None):
-    log("$ " + " ".join(cmd))
+    shown = redact(" ".join(cmd))
+    log("$ " + shown)
     result = subprocess.run(cmd, env=env, cwd=cwd, stdout=sys.stderr, stderr=sys.stderr)
     if result.returncode != 0:
-        raise DeployError(f"Command failed ({result.returncode}): {' '.join(cmd)}")
+        raise DeployError(f"Command failed ({result.returncode}): {shown}")
 
 
 def app_env():

@@ -53,6 +53,14 @@ class EnvFileTests(unittest.TestCase):
         self.assertEqual(env, {"A": "1", "B": "two", "C": "x=y", "ALLOWED_HOSTS": "a.example,b"})
 
 
+class RedactTests(unittest.TestCase):
+    def test_hides_url_passwords(self):
+        shown = rr.redact("pg_dump --file=x postgres://checklists:s3cr3t-hex@127.0.0.1:5432/checklists")
+        self.assertNotIn("s3cr3t", shown)
+        self.assertIn("postgres://checklists:***@127.0.0.1:5432/checklists", shown)
+        self.assertEqual(rr.redact("manage.py migrate --noinput"), "manage.py migrate --noinput")
+
+
 class UnpackTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
