@@ -1,0 +1,11 @@
+#!/bin/sh
+# Run manage.py in the active release as the service account, with the same
+# EnvironmentFile systemd uses. Install as /usr/local/bin/checklists-manage
+# and run with sudo, e.g.:  sudo checklists-manage createsuperuser
+set -eu
+exec systemd-run --quiet --pty --wait --collect \
+    --uid=checklists --gid=checklists \
+    --property=EnvironmentFile=/etc/checklists/checklists.env \
+    --property=WorkingDirectory=/srv/checklists/current \
+    --setenv=PYTHONDONTWRITEBYTECODE=1 \
+    /srv/checklists/current/.venv/bin/python /srv/checklists/current/manage.py "$@"

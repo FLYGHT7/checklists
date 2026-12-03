@@ -226,7 +226,14 @@ CRISPY_ALLOWED_TEMPLATE_PACKS = "bootstrap5"
 
 # Media files
 MEDIA_URL = '/media/'
-MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
+# On the VPS uploads live outside the release directories (e.g. /srv/checklists/media)
+# so they survive deploys; Nginx serves /media/ directly.
+MEDIA_ROOT = env('MEDIA_ROOT', default=os.path.join(BASE_DIR, 'media'))
+
+# Revision served by /healthz. The deploy receiver writes the commit SHA to
+# BASE_DIR/REVISION in every release.
+_revision_file = Path(BASE_DIR) / 'REVISION'
+APP_REVISION = _revision_file.read_text().strip() if _revision_file.exists() else 'dev'
 
 # ── Email — Outlook SMTP ──────────────────────────────────────────────────────
 EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
@@ -238,16 +245,12 @@ EMAIL_HOST_PASSWORD = env('EMAIL_HOST_PASSWORD', default='')
 
 DEFAULT_FROM_EMAIL = env('DEFAULT_FROM_EMAIL', default='DragTask <flyght7_dragtask@outlook.com>')
 
-# Avatar storage backend
-# In development: save to local media/ folder (no external service needed)
-# In production: upload to Supabase Storage
-if ENVIRONMENT == 'development':
-    AVATAR_STORAGE = 'local'
-else:
-    AVATAR_STORAGE = 'supabase'
-    SUPABASE_URL = env('SUPABASE_URL', default='')
-    SUPABASE_SERVICE_KEY = env('SUPABASE_SERVICE_KEY', default='')
-    SUPABASE_AVATARS_BUCKET = env('SUPABASE_AVATARS_BUCKET', default='avatars')
+# Avatar storage backend: 'local' (MEDIA_ROOT, served by Nginx on the VPS) or
+# 'supabase' (Supabase Storage; needs SUPABASE_URL + SUPABASE_SERVICE_KEY).
+AVATAR_STORAGE = env('AVATAR_STORAGE', default='local')
+SUPABASE_URL = env('SUPABASE_URL', default='')
+SUPABASE_SERVICE_KEY = env('SUPABASE_SERVICE_KEY', default='')
+SUPABASE_AVATARS_BUCKET = env('SUPABASE_AVATARS_BUCKET', default='avatars')
 
 # Configuración de caché optimizada
 CACHES = {

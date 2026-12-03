@@ -7,6 +7,7 @@ from django.shortcuts import redirect
 
 urlpatterns = [
     path('', views.home, name='home'),
+    path('healthz', views.healthz, name='healthz'),
     path('favicon.ico', views.favicon_view, name='favicon'),
     path('register/', views.register_view, name='register'),
     path('login/', views.login_view, name='login'),

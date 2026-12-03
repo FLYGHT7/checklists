@@ -292,3 +292,12 @@ class MigrationTests(TestCase):
             call_command('makemigrations', '--check', '--dry-run', stdout=out, stderr=out)
         except SystemExit:
             self.fail(f'Missing migrations:\n{out.getvalue()}')
+
+
+class HealthzTests(TestCase):
+    def test_reports_revision_and_db(self):
+        response = self.client.get(reverse('healthz'))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()['db'], 'ok')
+        self.assertIn('revision', response.json())
+        self.assertEqual(response['Cache-Control'], 'no-store')

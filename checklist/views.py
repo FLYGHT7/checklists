@@ -47,6 +47,27 @@ def _t(request, text):
     lang = getattr(request, 'LANGUAGE_CODE', 'en')
     return translate(text, lang)
 
+def healthz(request):
+    """Liveness + DB check used by the deploy receiver and monitoring.
+
+    Returns the deployed commit so a deploy can verify the new release is the
+    one actually serving traffic.
+    """
+    from django.conf import settings as django_settings
+    from django.db import connection
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute('SELECT 1')
+        db = 'ok'
+    except Exception:
+        logger.exception('healthz: database check failed')
+        db = 'error'
+    status = 200 if db == 'ok' else 503
+    response = JsonResponse({'revision': django_settings.APP_REVISION, 'db': db}, status=status)
+    response['Cache-Control'] = 'no-store'
+    return response
+
+
 def home(request):
     return render(request, 'home.html')
 

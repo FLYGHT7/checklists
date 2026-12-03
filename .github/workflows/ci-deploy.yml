@@ -1,0 +1,95 @@
+name: CI and deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checklists-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      ENVIRONMENT: development
+      SECRET_KEY: ci-only-not-a-secret
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: pip install -r requirements.txt pip-audit
+      - name: Django checks and migrations
+        run: |
+          python manage.py check
+          python manage.py makemigrations --check --dry-run
+      - name: Tests
+        run: python manage.py test checklist
+      - name: Deploy receiver tests
+        run: python -m unittest discover -s deploy -p 'test_*.py'
+      - name: Dependency audit
+        run: pip-audit -r requirements.txt
+
+  deploy:
+    needs: test
+    if: >-
+      github.event_name != 'pull_request' &&
+      github.ref == 'refs/heads/main' &&
+      vars.CHECKLISTS_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 20
+    concurrency:
+      group: checklists-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Ship the release to the VPS
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VPS_HOST: ${{ vars.CHECKLISTS_VPS_HOST }}
+          VPS_PORT: ${{ vars.CHECKLISTS_VPS_PORT }}
+          SSH_KEY: ${{ secrets.CHECKLISTS_VPS_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.CHECKLISTS_VPS_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          [[ "$VPS_HOST" =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ ]]
+          port="${VPS_PORT:-22}"
+          [[ "$port" =~ ^[0-9]+$ ]]
+          : "${SSH_KEY:?Missing deployment key}"
+          : "${SSH_KNOWN_HOSTS:?Missing VPS host key}"
+          current_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [[ "$current_sha" != "$GITHUB_SHA" ]]; then
+            echo "A newer revision is on main; skipping this one." >&2
+            exit 1
+          fi
+          ssh_dir=$(mktemp -d)
+          trap 'rm -rf -- "$ssh_dir"' EXIT
+          chmod 700 "$ssh_dir"
+          printf '%s\n' "$SSH_KEY" > "$ssh_dir/key"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+          chmod 600 "$ssh_dir/key" "$ssh_dir/known_hosts"
+          git archive --format=tar.gz "$GITHUB_SHA" |
+            ssh -p "$port" -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=15 \
+              -o IdentitiesOnly=yes -o UserKnownHostsFile="$ssh_dir/known_hosts" \
+              -i "$ssh_dir/key" "checklists-deploy@$VPS_HOST" "publish $GITHUB_SHA"
+      - name: Check the public site
+        env:
+          SITE_URL: ${{ vars.CHECKLISTS_SITE_URL }}
+        run: |
+          set -euo pipefail
+          revision=$(curl -fsS --max-time 15 "$SITE_URL/healthz" | python3 -c 'import json,sys; print(json.load(sys.stdin)["revision"])')
+          echo "Served revision: $revision"
+          test "$revision" = "$GITHUB_SHA"
