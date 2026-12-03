@@ -10,6 +10,11 @@ updates:
     groups:
       django:
         patterns: ["Django", "django-*", "crispy-*"]
+    ignore:
+      # Stay on the Django 5.2 LTS line (security support until April 2028);
+      # 5.2.x patch releases still come through.
+      - dependency-name: "Django"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
