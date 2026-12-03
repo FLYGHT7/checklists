@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load custom_i18n %}
+
+{% block title %}{% trans_tag "Password updated" %} - DragTask{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{% static 'css/login.css' %}">
+{% endblock %}
+
+{% block content %}
+<section class="login-section">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-lg-5 col-md-7">
+        <div class="login-card text-center">
+          <div class="login-header">
+            <i class="bi bi-check-circle login-icon"></i>
+            <h2>{% trans_tag "Password updated" %}</h2>
+            <p class="text-muted">{% trans_tag "Your password has been changed. You can now log in with your new password." %}</p>
+          </div>
+          <div class="d-grid gap-2">
+            <a href="{% url 'login' %}" class="btn btn-primary btn-lg">{% trans_tag "Log in" %}</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

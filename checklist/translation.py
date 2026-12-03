@@ -895,6 +895,19 @@ TRANSLATIONS_ES = {
     "Your email has been updated successfully.": "Tu correo ha sido actualizado exitosamente.",
     "All other sessions have been signed out.": "Todas las otras sesiones han sido cerradas.",
     "Your account has been deleted.": "Tu cuenta ha sido eliminada.",
+    "Reset your password": "Restablece tu contraseña",
+    "Enter the email of your account and we will send you a link to choose a new password.": "Ingresa el correo de tu cuenta y te enviaremos un enlace para elegir una nueva contraseña.",
+    "Send reset link": "Enviar enlace",
+    "Back to log in": "Volver a iniciar sesión",
+    "Check your email": "Revisa tu correo",
+    "If an account exists for that email, you will receive a link to reset your password. The link expires in 24 hours.": "Si existe una cuenta con ese correo, recibirás un enlace para restablecer tu contraseña. El enlace expira en 24 horas.",
+    "Choose a new password": "Elige una nueva contraseña",
+    "Save new password": "Guardar nueva contraseña",
+    "Invalid link": "Enlace no válido",
+    "This password reset link is invalid or has expired. Please request a new one.": "Este enlace para restablecer la contraseña no es válido o ha expirado. Solicita uno nuevo.",
+    "Request a new link": "Solicitar un nuevo enlace",
+    "Password updated": "Contraseña actualizada",
+    "Your password has been changed. You can now log in with your new password.": "Tu contraseña ha sido cambiada. Ya puedes iniciar sesión con tu nueva contraseña.",
 }
 
 def translate(text, language):

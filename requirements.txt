@@ -1,7 +1,6 @@
 asgiref==3.8.1
 certifi==2026.11.20
 charset-normalizer==3.4.1
-crispy-bootstrap4==2024.10
 crispy-bootstrap5==2024.10
 dj-database-url==2.3.0
 Django==5.2.20
@@ -14,13 +13,13 @@ django-ratelimit==4.1.0  # imports as django_ratelimit
 gunicorn==23.0.0
 idna==3.20
 marshmallow==3.26.2
-numpy==2.4.2
 openpyxl==3.1.5
 packaging==24.2
 pillow==13.0.0
 psycopg2-binary==2.9.11
 python-dotenv==1.2.4
 pytz==2025.1
+redis==8.2.0
 rcssmin==1.1.2
 requests==2.34.2
 rjsmin==1.2.2

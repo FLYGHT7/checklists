@@ -1,3 +1,4 @@
+import logging
 from django.db import models
 from django.contrib.auth.models import User
 from django.utils.timezone import now
@@ -90,6 +91,7 @@ class BankQuestion(models.Model):
       ('linear_scale', 'Linear Scale'),
       ('date', 'Date'),
       ('time', 'Time'),
+      ('pass_fail', 'Pass / Fail / N/A'),
   )
   
   id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -162,7 +164,7 @@ class BankQuestion(models.Model):
           
       except Exception as e:
           import traceback
-          print(f"Error al guardar BankQuestion: {str(e)}\n{traceback.format_exc()}")
+          logging.getLogger(__name__).exception("Error al guardar BankQuestion")
           
           # Intentar guardar sin el hash como último recurso
           if not self.question_hash:
@@ -202,24 +204,18 @@ class GForm(models.Model):
         ordering = ['-updated_at']
 
     def get_user_permission(self, user=None):
-        """Obtiene el permiso del usuario para este formulario"""
-        # Si no se proporciona usuario, usar el usuario de la solicitud
-        from django.utils.functional import SimpleLazyObject
-        
-        # Si el usuario es el propietario, devolver 'owner'
+        """Return 'owner', 'editor', 'responder', 'viewer' or None.
+
+        None means the user has no access of their own; callers decide whether
+        `is_published` grants access. (Previously this defaulted to 'viewer',
+        which let any logged-in user view any unpublished form.)
+        """
+        if user is None or not getattr(user, 'is_authenticated', False):
+            return None
         if user == self.user:
             return 'owner'
-        
-        # Buscar si existe un permiso específico para este usuario
-        try:
-            # Añadir log para depuración
-            print(f"Buscando permiso para usuario {user.username} en formulario {self.id}")
-            permission = FormPermission.objects.get(form=self, user=user)
-            print(f"Permiso encontrado: {permission.permission_type}")
-            return permission.permission_type
-        except FormPermission.DoesNotExist:
-            print(f"No se encontró permiso para usuario {user.username} en formulario {self.id}")
-            return 'viewer'  # Por defecto, si no hay permiso específico
+        permission = FormPermission.objects.filter(form=self, user=user).first()
+        return permission.permission_type if permission else None
 
     def can_edit(self, user):
         """Verifica si el usuario puede editar el formulario"""
@@ -290,6 +286,7 @@ class GQuestion(models.Model):
       ('linear_scale', 'Linear Scale'),
       ('date', 'Date'),
       ('time', 'Time'),
+      ('pass_fail', 'Pass / Fail / N/A'),
   )
   
   form = models.ForeignKey(GForm, on_delete=models.CASCADE, related_name='questions')

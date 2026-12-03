@@ -1,7 +1,8 @@
+{% if lang == 'en' %}
 DragTask — Email Change Confirmation
 =====================================
 
-Hello {{ user.username }},
+Hello, {{ user.username }},
 
 We received a request to change the email address on your DragTask account to:
 
@@ -15,4 +16,26 @@ If you didn't request this change, you can safely ignore this email.
 Your current email address will remain unchanged.
 
 ---
-© 2024 DragTask · All rights reserved
+DragTask · flyght7_dragtask@outlook.com
+© 2026 DragTask
+{% else %}
+DragTask — Confirmación de cambio de correo
+============================================
+
+Hola, {{ user.username }},
+
+Recibimos una solicitud para cambiar el correo de tu cuenta de DragTask a:
+
+  {{ new_email }}
+
+Haz clic en el siguiente enlace para confirmar el cambio (expira en 24 horas):
+
+  {{ confirm_url }}
+
+Si no solicitaste este cambio, puedes ignorar este correo con seguridad.
+Tu dirección de correo actual no se modificará.
+
+---
+DragTask · flyght7_dragtask@outlook.com
+© 2026 DragTask
+{% endif %}

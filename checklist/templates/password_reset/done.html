@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load custom_i18n %}
+
+{% block title %}{% trans_tag "Check your email" %} - DragTask{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{% static 'css/login.css' %}">
+{% endblock %}
+
+{% block content %}
+<section class="login-section">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-lg-5 col-md-7">
+        <div class="login-card text-center">
+          <div class="login-header">
+            <i class="bi bi-envelope-check login-icon"></i>
+            <h2>{% trans_tag "Check your email" %}</h2>
+            <p class="text-muted">{% trans_tag "If an account exists for that email, you will receive a link to reset your password. The link expires in 24 hours." %}</p>
+          </div>
+          <div class="login-footer mt-4">
+            <p><a href="{% url 'login' %}" class="register-link">{% trans_tag "Back to log in" %}</a></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

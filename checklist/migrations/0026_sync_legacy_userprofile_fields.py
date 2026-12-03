@@ -17,12 +17,17 @@ def ensure_bio_and_avatar(apps, schema_editor):
         return
 
     UserProfile = apps.get_model('checklist', 'UserProfile')
-    with connection.cursor() as cursor:
-        cols = {c.name for c in connection.introspection.get_table_description(cursor, 'checklist_userprofile')}
 
-    if 'bio' not in cols:
+    def current_columns():
+        with connection.cursor() as cursor:
+            return {c.name for c in connection.introspection.get_table_description(cursor, 'checklist_userprofile')}
+
+    # Re-read the columns before each add: on SQLite add_field() rebuilds the
+    # whole table from the model state (which already includes both fields),
+    # so adding 'bio' can also create 'avatar'.
+    if 'bio' not in current_columns():
         schema_editor.add_field(UserProfile, UserProfile._meta.get_field('bio'))
-    if 'avatar' not in cols:
+    if 'avatar' not in current_columns():
         schema_editor.add_field(UserProfile, UserProfile._meta.get_field('avatar'))
 
 

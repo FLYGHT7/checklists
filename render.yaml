@@ -13,3 +13,7 @@ services:
         sync: false
       - key: DATABASE_URL
         sync: false
+      - key: ALLOWED_HOSTS
+        sync: false
+      - key: RATELIMIT_IP_META_KEY
+        sync: false

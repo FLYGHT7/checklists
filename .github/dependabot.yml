@@ -1,0 +1,16 @@
+# Weekly dependency update PRs for Python packages and GitHub Actions.
+# Requires "Dependabot alerts" / "security updates" enabled in the repo settings.
+version: 2
+updates:
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    groups:
+      django:
+        patterns: ["Django", "django-*", "crispy-*"]
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"

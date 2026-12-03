@@ -1,4 +1,5 @@
 from django.urls import path
+from django.contrib.auth import views as auth_views
 from . import views
 from django.conf import settings
 from django.conf.urls.static import static
@@ -10,6 +11,13 @@ urlpatterns = [
     path('register/', views.register_view, name='register'),
     path('login/', views.login_view, name='login'),
     path('logout/', views.logout_view, name='logout'),
+    path('password-reset/', views.PasswordResetRequestView.as_view(), name='password_reset'),
+    path('password-reset/sent/', auth_views.PasswordResetDoneView.as_view(
+        template_name='password_reset/done.html'), name='password_reset_done'),
+    path('password-reset/<uidb64>/<token>/', views.PasswordResetConfirmPageView.as_view(),
+         name='password_reset_confirm'),
+    path('password-reset/complete/', auth_views.PasswordResetCompleteView.as_view(
+        template_name='password_reset/complete.html'), name='password_reset_complete'),
     # Email verification
     path('verify-email/sent/', views.verify_email_sent, name='verify_email_sent'),
     path('verify-email/resend/', views.verify_email_resend, name='verify_email_resend'),

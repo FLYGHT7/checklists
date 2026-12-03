@@ -11,6 +11,8 @@ from django.core.exceptions import ValidationError
 from urllib.parse import urlparse
 from datetime import timedelta, date
 from django.contrib.auth import login, logout
+from django.contrib.auth import views as auth_views
+from django.utils.decorators import method_decorator
 from django.contrib.auth.forms import AuthenticationForm
 from django.core.mail import send_mail
 from django.template.loader import render_to_string
@@ -21,7 +23,7 @@ import logging
 import os
 import uuid
 from django.contrib.auth.models import User
-from django.urls import reverse
+from django.urls import reverse, reverse_lazy
 
 logger = logging.getLogger(__name__)
 from .translation import translate
@@ -35,6 +37,9 @@ from .forms import (
     FormPermissionForm, FormShareLinkForm
 )
 from openpyxl import Workbook
+
+# Valid stored values for a 'pass_fail' answer (GAnswer.text_answer).
+PASS_FAIL_VALUES = {'pass', 'fail', 'na'}
 
 
 def _t(request, text):
@@ -210,6 +215,9 @@ def login_view(request):
         form = AuthenticationForm(data=request.POST)
         if form.is_valid():
             login(request, form.get_user())
+            if not request.POST.get('remember'):
+                # "Remember me" unchecked: session ends when the browser closes.
+                request.session.set_expiry(0)
             next_url = request.session.pop('next', None)
             if next_url and url_has_allowed_host_and_scheme(
                 next_url, allowed_hosts={request.get_host()}
@@ -221,6 +229,26 @@ def login_view(request):
             request.session['next'] = request.GET.get('next')
         form = AuthenticationForm()
     return render(request, 'login.html', {'form': form})
+
+@method_decorator(ratelimit(key='ip', rate='5/h', method='POST', block=True), name='post')
+class PasswordResetRequestView(auth_views.PasswordResetView):
+    """Ask for an email and send a reset link (localized like the other emails)."""
+    template_name = 'password_reset/form.html'
+    email_template_name = 'emails/password_reset.txt'
+    html_email_template_name = 'emails/password_reset.html'
+    subject_template_name = 'emails/password_reset_subject.txt'
+    success_url = reverse_lazy('password_reset_done')
+
+    def form_valid(self, form):
+        lang = self.request.session.get('language') or getattr(self.request, 'LANGUAGE_CODE', 'es')
+        self.extra_email_context = {'lang': (lang or 'es')[:2]}
+        return super().form_valid(form)
+
+
+class PasswordResetConfirmPageView(auth_views.PasswordResetConfirmView):
+    template_name = 'password_reset/confirm.html'
+    success_url = reverse_lazy('password_reset_complete')
+
 
 def logout_view(request):
     if request.method == 'POST':
@@ -1113,6 +1141,12 @@ def gform_view(request, form_id):
                         answer.text_answer = request.POST.get(field_name)
                         answer.save()
 
+                    elif question.question_type == 'pass_fail':
+                        value = request.POST.get(field_name)
+                        if value in PASS_FAIL_VALUES:
+                            answer.text_answer = value
+                            answer.save()
+
                     elif question.question_type in ['multiple_choice', 'dropdown']:
                         option_id = request.POST.get(field_name)
                         if option_id:
@@ -1215,6 +1249,12 @@ def gform_respond(request, form_id):
                     if question.question_type in ['short_text', 'paragraph', 'date', 'time', 'linear_scale']:
                         answer.text_answer = request.POST.get(field_name)
                         answer.save()
+
+                    elif question.question_type == 'pass_fail':
+                        value = request.POST.get(field_name)
+                        if value in PASS_FAIL_VALUES:
+                            answer.text_answer = value
+                            answer.save()
 
                     elif question.question_type in ['multiple_choice', 'dropdown']:
                         option_id = request.POST.get(field_name)
@@ -1695,7 +1735,9 @@ def gform_question_bank_edit(request, question_id):
         # Actualizar campos básicos
         question.text = request.POST.get('text', question.text)
         question.help_text = request.POST.get('help_text', question.help_text)
-        question.question_type = request.POST.get('question_type', question.question_type)
+        new_type = request.POST.get('question_type', question.question_type)
+        if new_type in dict(BankQuestion.QUESTION_TYPES):
+            question.question_type = new_type
         question.is_required = request.POST.get('is_required', '') == 'on'
         question.allow_attachments = request.POST.get('allow_attachments', '') == 'on'
         
@@ -1926,7 +1968,7 @@ def gform_clean_question_bank(request):
             if content_key in seen_content:
                 # Este es un duplicado por contenido, marcarlo para eliminación
                 duplicates_to_delete.append(question.id)
-                print(f"Duplicado detectado: {question.id} (original: {seen_content[content_key].id})")
+                logger.debug(f"Duplicado detectado: {question.id} (original: {seen_content[content_key].id})")
             else:
                 seen_content[content_key] = question
                 kept_count += 1
@@ -1935,10 +1977,10 @@ def gform_clean_question_bank(request):
         if duplicates_to_delete:
             delete_count = len(duplicates_to_delete)
             BankQuestion.objects.filter(id__in=duplicates_to_delete).delete()
-            print(f"Eliminados {delete_count} duplicados. Mantenidas {kept_count} preguntas únicas.")
+            logger.debug(f"Eliminados {delete_count} duplicados. Mantenidas {kept_count} preguntas únicas.")
         else:
             delete_count = 0
-            print("No se encontraron duplicados.")
+            logger.debug("No se encontraron duplicados.")
         
         return JsonResponse({
             'success': True,
@@ -2084,7 +2126,7 @@ def gform_shared_link(request, token):
     
     # Verificar que el enlace sea válido
     if not share_link.is_valid():
-        return render(request, 'forms_google/shared_link_expired.html')
+        return render(request, 'shared_link_expired.html')
     
     gform = share_link.form
     
@@ -2099,7 +2141,7 @@ def gform_shared_link(request, token):
         )
         
         # Añadir log para depuración
-        print(f"Permiso asignado: {permission.permission_type} para usuario {request.user.username} en formulario {gform.id}")
+        logger.debug(f"Permiso asignado: {permission.permission_type} para usuario {request.user.username} en formulario {gform.id}")
         
         permission_display = dict(FormPermission.PERMISSION_CHOICES).get(share_link.permission_type, share_link.permission_type)
         messages.success(request, f"{_t(request, 'You now have')} {permission_display.lower()} {_t(request, 'permissions for form')} '{gform.title}'")
@@ -2233,8 +2275,7 @@ def change_language(request):
     
     # Imprimir para depuración
     logger.debug(f"change_language: Cambiando idioma a {language}, redirigiendo a {next_url}")
-    print(f"change_language: Cambiando idioma a {language}, redirigiendo a {next_url}")
-    print(f"Session: {request.session.items()}")
+    logger.debug(f"change_language: Cambiando idioma a {language}, redirigiendo a {next_url}")
     
     # Establecer también en el contexto global
     from django.utils import translation
@@ -2245,13 +2286,6 @@ def change_language(request):
     response.set_cookie('django_language', language, max_age=60*60*24*365)
     
     return response
-
-# Modificar la función can_respond para que solo los editores y respondedores puedan responder
-def can_respond(self, user):
-    """Verifica si el usuario puede responder el formulario"""
-    permission = self.get_user_permission(user)
-    return permission in ['owner', 'editor', 'responder'] or self.is_published
-
 
 # ── Settings views ────────────────────────────────────────────────────────────
 
@@ -2454,6 +2488,7 @@ def settings_email(request):
         'user': request.user,
         'confirm_url': confirm_url,
         'new_email': new_email,
+        'lang': lang,
     })
     from django.core.mail import EmailMultiAlternatives
     from django.conf import settings as django_settings
