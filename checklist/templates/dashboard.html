@@ -106,7 +106,7 @@
                         <a href="{% url 'view_todo_list' list_id=todo_list.id %}" class="card-action-btn" aria-label="{% trans_tag 'View' %} {{ todo_list.name }}">
                           <i class="bi bi-eye" aria-hidden="true"></i>
                         </a>
-                        <a href="{% url 'delete_todo_list' list_id=todo_list.id %}" class="card-action-btn card-action-danger" aria-label="{% trans_tag 'Delete' %} {{ todo_list.name }}" onclick="return confirm('{{ delete_confirm_message }}');">
+                        <a href="{% url 'delete_todo_list' list_id=todo_list.id %}" class="card-action-btn card-action-danger" aria-label="{% trans_tag 'Delete' %} {{ todo_list.name }}" data-confirm="{{ delete_confirm_message }}">
                           <i class="bi bi-trash" aria-hidden="true"></i>
                         </a>
                       </div>
@@ -361,7 +361,7 @@
 {% block scripts %}
 <script src="{% static 'js/dashboard.js' %}"></script>
 <!-- Welcome: show once per session, then collapse -->
-<script>
+<script nonce="{{ request.csp_nonce }}">
 (function () {
   var wrapper = document.getElementById('welcomeWrapper');
   if (!wrapper) return;
@@ -383,7 +383,7 @@
 }());
 </script>
 <!-- Stat count-up animation -->
-<script>
+<script nonce="{{ request.csp_nonce }}">
 (function () {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 

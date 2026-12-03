@@ -369,7 +369,7 @@
 {% endblock %}
 
 {% block scripts %}
-<script>
+<script nonce="{{ request.csp_nonce }}">
 document.addEventListener('DOMContentLoaded', function () {
 
   // ── Tab switching ──────────────────────────────────────────────

@@ -239,7 +239,7 @@
 <script src="{% static 'js/todolist.js' %}"></script>
 <script src="{% static 'js/task_board_fixes.js' %}"></script>
 <script src="{% static 'js/task_board_updates.js' %}"></script>
-<script>
+<script nonce="{{ request.csp_nonce }}">
   document.addEventListener('DOMContentLoaded', () => {
     // Inicializar la barra de progreso
     updateProgressBar();

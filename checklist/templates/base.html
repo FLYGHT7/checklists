@@ -13,7 +13,7 @@
  <meta property="og:description" content="{% trans_tag 'Organize your tasks with intuitive drag and drop interfaces. Create dynamic forms, checklists, and to-do lists.' %}">
  <title>{% block title %}{% trans_tag 'DragTask - Organize with Drag & Drop' %}{% endblock %}</title>
  <!-- Anti-FOUC: apply saved theme before CSS renders -->
- <script>(function(){var t=localStorage.getItem('theme');if(t){document.documentElement.setAttribute('data-bs-theme',t);}}());</script>
+ <script nonce="{{ request.csp_nonce }}">(function(){var t=localStorage.getItem('theme');if(t){document.documentElement.setAttribute('data-bs-theme',t);}}());</script>
 
  <!-- Preconnect to external domains -->
  <link rel="preconnect" href="https://cdn.jsdelivr.net">
@@ -142,7 +142,7 @@
  {% block styles %}{% endblock %}
  <!-- Extra head block for page-specific meta/links -->
  {% block extra_head %}{% endblock %}
- <script>window.APP_DEBUG = {% if debug %}true{% else %}false{% endif %};</script>
+ <script nonce="{{ request.csp_nonce }}">window.APP_DEBUG = {% if debug %}true{% else %}false{% endif %};</script>
 </head>
 <body class="d-flex flex-column min-vh-100">
  <!-- Debug info -->
@@ -437,10 +437,11 @@
  
  <!-- Dark Mode JS -->
  <script src="{% static 'js/darkmode-toggle.js' %}"></script>
+ <script src="{% static 'js/inline-actions.js' %}"></script>
  
  {% if debug %}
  <!-- Debug: language info -->
- <script>
+ <script nonce="{{ request.csp_nonce }}">
    document.addEventListener('DOMContentLoaded', function() {
      console.log('[DragTask debug] LANGUAGE_CODE:', '{{ LANGUAGE_CODE }}');
    });

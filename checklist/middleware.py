@@ -1,6 +1,7 @@
 from django.utils.deprecation import MiddlewareMixin
 from django.conf import settings as django_settings
 import logging
+import secrets
 from django.core.cache import cache
 from django.utils import translation
 from django.shortcuts import redirect
@@ -111,31 +112,41 @@ class CachedLanguageMiddleware(MiddlewareMixin):
 class SecurityHeadersMiddleware:
     """
     Adds HTTP security headers to every response.
-    CSP allows 'unsafe-inline' because crispy-forms and Bootstrap emit inline styles/scripts.
-    Tighten CSP further once inline usage is eliminated.
+
+    Scripts: a per-request nonce replaces 'unsafe-inline'. Every inline
+    <script> in the templates must carry nonce="{{ request.csp_nonce }}" and
+    inline on*= handlers are not allowed (use data-* hooks handled in
+    static/js/inline-actions.js).
+    Styles: 'unsafe-inline' is still allowed (many style="" attributes and
+    crispy-forms output); lower risk than inline scripts.
     """
 
     def __init__(self, get_response):
         self.get_response = get_response
-        # In production Supabase CDN serves avatars, so we allow https: for img-src.
-        if django_settings.ENVIRONMENT == 'production':
-            img_src = "'self' data: https:"
-        else:
-            img_src = "'self' data:"
 
-        self._csp = (
+    @staticmethod
+    def build_csp(nonce):
+        return (
             "default-src 'self'; "
-            "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
-            "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
-            f"img-src {img_src}; "
-            "font-src 'self' https://cdn.jsdelivr.net; "
-            "connect-src 'self';"
+            f"script-src 'self' 'nonce-{nonce}' https://cdn.jsdelivr.net; "
+            "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; "
+            "font-src 'self' https://cdn.jsdelivr.net https://fonts.gstatic.com; "
+            # Avatars/answer media may live on Supabase or be user-provided URLs;
+            # data:/blob: are used for local upload previews.
+            "img-src 'self' data: blob: https:; "
+            "media-src 'self' data: blob: https:; "
+            "connect-src 'self'; "
+            "object-src 'none'; "
+            "base-uri 'self'; "
+            "form-action 'self'; "
+            "frame-ancestors 'none';"
         )
 
     def __call__(self, request):
+        request.csp_nonce = secrets.token_urlsafe(16)
         response = self.get_response(request)
         response['X-Content-Type-Options'] = 'nosniff'
         response['Referrer-Policy'] = 'strict-origin-when-cross-origin'
         response['Permissions-Policy'] = 'geolocation=(), camera=(), microphone=()'
-        response['Content-Security-Policy'] = self._csp
+        response['Content-Security-Policy'] = self.build_csp(request.csp_nonce)
         return response

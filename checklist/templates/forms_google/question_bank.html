@@ -935,7 +935,7 @@
 {% endblock %}
 
 {% block scripts %}
-<script>
+<script nonce="{{ request.csp_nonce }}">
 document.addEventListener("DOMContentLoaded", () => {
   // Definir variables globales
   window.bootstrap = window.bootstrap || {}

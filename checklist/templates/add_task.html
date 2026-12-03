@@ -220,7 +220,7 @@
 {% endblock %}
 
 {% block scripts %}
-<script>
+<script nonce="{{ request.csp_nonce }}">
   document.addEventListener('DOMContentLoaded', function() {
     // Añadir clases de Bootstrap a los campos del formulario
     const titleInput = document.getElementById('{{ form.title.id_for_label }}');
@@ -293,7 +293,7 @@
   });
 </script>
 <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
-<script>
+<script nonce="{{ request.csp_nonce }}">
   document.addEventListener('DOMContentLoaded', function(){
     // Configurar Flatpickr con tema y opciones mejoradas
     const fpInstance = flatpickr("#id_due_date", {

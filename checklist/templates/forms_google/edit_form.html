@@ -666,7 +666,7 @@
 
 {% block scripts %}
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.14.0/Sortable.min.js"></script>
-<script>
+<script nonce="{{ request.csp_nonce }}">
 document.addEventListener("DOMContentLoaded", () => {
   window.bootstrap = window.bootstrap || {}
   window.Sortable = window.Sortable || {}
@@ -1043,7 +1043,7 @@ document.addEventListener("DOMContentLoaded", () => {
           })
 
           sortedQuestions.forEach((question) => {
-            const contentKey = `${question.text}|${question.question_type}`
+            const contentKey = `${escHtml(question.text)}|${escHtml(question.question_type)}`
             if (addedIds.has(question.id) || addedContent.has(contentKey)) return
 
             addedIds.set(question.id, true)
@@ -1057,21 +1057,21 @@ document.addEventListener("DOMContentLoaded", () => {
             questionItem.dataset.hash = question.hash || ""
 
             questionItem.innerHTML = `
-              <span class="bank-question-type">${question.question_type_display}</span>
-              <div class="bank-question-text">${question.text}</div>
+              <span class="bank-question-type">${escHtml(question.question_type_display)}</span>
+              <div class="bank-question-text">${escHtml(question.text)}</div>
               <div class="bank-question-meta">
                 <div class="bank-question-usage">
-                  <i class="bi bi-bar-chart"></i> Used ${question.usage_count} times
+                  <i class="bi bi-bar-chart"></i> Used ${escHtml(question.usage_count)} times
                 </div>
               </div>
               <div class="bank-question-actions">
-                <button type="button" class="bank-action-btn add-btn add-bank-question-btn" data-id="${question.id}" title="Add to form">
+                <button type="button" class="bank-action-btn add-btn add-bank-question-btn" data-id="${escHtml(question.id)}" title="Add to form">
                   <i class="bi bi-plus"></i>
                 </button>
-                <button type="button" class="bank-action-btn edit-btn edit-bank-question-btn" data-id="${question.id}" title="Edit question">
+                <button type="button" class="bank-action-btn edit-btn edit-bank-question-btn" data-id="${escHtml(question.id)}" title="Edit question">
                   <i class="bi bi-pencil"></i>
                 </button>
-                <button type="button" class="bank-action-btn delete-btn delete-bank-question-btn" data-id="${question.id}" title="Delete question">
+                <button type="button" class="bank-action-btn delete-btn delete-bank-question-btn" data-id="${escHtml(question.id)}" title="Delete question">
                   <i class="bi bi-trash"></i>
                 </button>
               </div>
@@ -1098,9 +1098,9 @@ document.addEventListener("DOMContentLoaded", () => {
         questionBankContainer.innerHTML = `
           <div class="alert alert-danger">
             <i class="bi bi-exclamation-triangle-fill me-2"></i>
-            Error loading questions: ${error.message}
+            Error loading questions: ${escHtml(error.message)}
             <div class="mt-2">
-              <button type="button" class="btn btn-sm btn-outline-danger" onclick="updateQuestionBank()">
+              <button type="button" class="btn btn-sm btn-outline-danger" data-call="updateQuestionBank">
                 <i class="bi bi-arrow-clockwise me-1"></i> Retry
               </button>
             </div>
@@ -1192,25 +1192,25 @@ document.addEventListener("DOMContentLoaded", () => {
       <div class="question-card-body">
         <div class="drag-handle"><i class="bi bi-grip-vertical"></i></div>
         <div class="question-card-content">
-          <h5 class="question-card-title">${question.text}</h5>
+          <h5 class="question-card-title">${escHtml(question.text)}</h5>
           <div class="question-card-meta">
-            <span class="pill-badge ${pillClass}">${question.question_type_display}</span>
+            <span class="pill-badge ${pillClass}">${escHtml(question.question_type_display)}</span>
             ${question.is_required ? '<span class="pill-badge pill-badge--required"><i class="bi bi-asterisk"></i> Required</span>' : ""}
             ${question.allow_attachments ? '<span class="pill-badge pill-badge--attachment"><i class="bi bi-paperclip"></i> Attachments</span>' : ""}
             ${question.in_question_bank ? '<span class="pill-badge pill-badge--bank"><i class="bi bi-archive"></i> In bank</span>' : ""}
           </div>
-          ${question.help_text ? `<p class="question-card-helptext">${question.help_text}</p>` : ""}
-          ${question.image ? `<div class="mb-2"><img src="${question.image}" alt="Question image" class="question-card-image img-fluid"></div>` : ""}
+          ${question.help_text ? `<p class="question-card-helptext">${escHtml(question.help_text)}</p>` : ""}
+          ${question.image ? `<div class="mb-2"><img src="${escHtml(question.image)}" alt="Question image" class="question-card-image img-fluid"></div>` : ""}
         </div>
       </div>
       <div class="question-card-footer">
-        <button type="button" class="ghost-btn ghost-btn--success save-to-bank-btn custom-tooltip" data-id="${question.id}" data-tooltip="Save to bank" ${question.in_question_bank ? "disabled" : ""}>
+        <button type="button" class="ghost-btn ghost-btn--success save-to-bank-btn custom-tooltip" data-id="${escHtml(question.id)}" data-tooltip="Save to bank" ${question.in_question_bank ? "disabled" : ""}>
           <i class="bi bi-archive"></i>
         </button>
-        <button type="button" class="ghost-btn edit-question-btn custom-tooltip" data-id="${question.id}" data-tooltip="Edit question">
+        <button type="button" class="ghost-btn edit-question-btn custom-tooltip" data-id="${escHtml(question.id)}" data-tooltip="Edit question">
           <i class="bi bi-pencil"></i>
         </button>
-        <button type="button" class="ghost-btn ghost-btn--danger delete-question-btn custom-tooltip" data-id="${question.id}" data-tooltip="Delete question">
+        <button type="button" class="ghost-btn ghost-btn--danger delete-question-btn custom-tooltip" data-id="${escHtml(question.id)}" data-tooltip="Delete question">
           <i class="bi bi-trash"></i>
         </button>
       </div>

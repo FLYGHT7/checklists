@@ -75,7 +75,7 @@
                 <form method="post" action="{% url 'gform_add_permission' form_id=form.id %}" class="d-inline">
                   {% csrf_token %}
                   <input type="hidden" name="permission_id" value="{{ permission.id }}">
-                  <select name="permission_type" class="fs-permission-select" onchange="this.form.submit()">
+                  <select name="permission_type" class="fs-permission-select" data-autosubmit>
                     <option value="viewer" {% if permission.permission_type == 'viewer' %}selected{% endif %}>{% trans_tag "Viewer" %}</option>
                     <option value="responder" {% if permission.permission_type == 'responder' %}selected{% endif %}>{% trans_tag "Responder" %}</option>
                     <option value="editor" {% if permission.permission_type == 'editor' %}selected{% endif %}>{% trans_tag "Editor" %}</option>
@@ -193,7 +193,7 @@
                   <td class="ps-4">
                     <div class="d-flex align-items-center gap-2">
                       <input type="text" class="form-control form-control-sm fs-link-input" value="{{ request.scheme }}://{{ request.get_host }}{% url 'gform_shared_link' token=link.token %}" readonly id="link-{{ link.id }}">
-                      <button class="btn btn-sm btn-outline-primary rounded-pill" onclick="copyLink('link-{{ link.id }}')">
+                      <button class="btn btn-sm btn-outline-primary rounded-pill" data-call="copyLink" data-arg="link-{{ link.id }}">
                         <i class="bi bi-clipboard"></i>
                       </button>
                     </div>
@@ -258,7 +258,7 @@
 {% endblock %}
 
 {% block scripts %}
-<script>
+<script nonce="{{ request.csp_nonce }}">
   document.addEventListener('DOMContentLoaded', function() {
     document.querySelectorAll('.fs-share-option').forEach(option => {
       const radio = option.querySelector('input[type="radio"]');

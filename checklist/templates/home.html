@@ -372,7 +372,7 @@
 {% endblock %}
 
 {% block scripts %}
-<script>
+<script nonce="{{ request.csp_nonce }}">
   document.addEventListener('DOMContentLoaded', function() {
     // Initialize task board demo interactivity
     const taskCards = document.querySelectorAll('.task-card');
@@ -432,7 +432,7 @@
 </script>
 
 <!-- Scroll reveal -->
-<script>
+<script nonce="{{ request.csp_nonce }}">
 (function () {
   var els = document.querySelectorAll('.reveal');
   if ('IntersectionObserver' in window) {

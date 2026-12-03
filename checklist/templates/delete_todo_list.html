@@ -216,7 +216,7 @@
 {% endblock %}
 
 {% block scripts %}
-<script>
+<script nonce="{{ request.csp_nonce }}">
   document.addEventListener('DOMContentLoaded', function() {
     // Añadir efecto de shake al botón de eliminar
     const deleteBtn = document.getElementById('deleteBtn');

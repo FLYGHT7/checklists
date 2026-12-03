@@ -176,7 +176,7 @@
               <div class="card">
                 <div class="card-header d-flex justify-content-between align-items-center">
                   <span>{% trans_tag "Preview" %}</span>
-                  <button type="button" class="btn-close" aria-label="Close" onclick="clearPreview('preview_{{ question.id }}')"></button>
+                  <button type="button" class="btn-close" aria-label="Close" data-call="clearPreview" data-arg="preview_{{ question.id }}"></button>
                 </div>
                 <div class="card-body p-0 text-center">
                   <div id="preview_content_{{ question.id }}"></div>
@@ -204,7 +204,7 @@
 {% endblock %}
 
 {% block scripts %}
-<script>
+<script nonce="{{ request.csp_nonce }}">
     document.addEventListener('DOMContentLoaded', function() {
         document.querySelectorAll('input[type="file"]').forEach(fileInput => {
             const questionId = fileInput.id.split('_')[1];
@@ -220,9 +220,9 @@
                         if (file.type.startsWith('image/')) {
                             previewContent.innerHTML = `<img src="${e.target.result}" class="img-fluid" alt="{% trans_tag "Preview" %}">`;
                         } else if (file.type.startsWith('video/')) {
-                            previewContent.innerHTML = `<video controls class="img-fluid"><source src="${e.target.result}" type="${file.type}">{% trans_tag "Your browser does not support video playback." %}</video>`;
+                            previewContent.innerHTML = `<video controls class="img-fluid"><source src="${e.target.result}" type="${escHtml(file.type)}">{% trans_tag "Your browser does not support video playback." %}</video>`;
                         } else {
-                            previewContent.innerHTML = `<p class="p-3">{% trans_tag "Selected file" %}: ${file.name}</p>`;
+                            previewContent.innerHTML = `<p class="p-3">{% trans_tag "Selected file" %}: ${escHtml(file.name)}</p>`;
                         }
                     };
                     reader.readAsDataURL(file);
@@ -240,11 +240,11 @@
                     const url = this.value.toLowerCase();
                     previewContainer.classList.remove('d-none');
                     if (url.endsWith('.jpg') || url.endsWith('.jpeg') || url.endsWith('.png') || url.endsWith('.gif')) {
-                        previewContent.innerHTML = `<img src="${this.value}" class="img-fluid" alt="{% trans_tag "Preview" %}">`;
+                        previewContent.innerHTML = `<img src="${escHtml(this.value)}" class="img-fluid" alt="{% trans_tag "Preview" %}">`;
                     } else if (url.endsWith('.mp4') || url.endsWith('.webm') || url.endsWith('.ogg')) {
-                        previewContent.innerHTML = `<video controls class="img-fluid"><source src="${this.value}" type="video/mp4">{% trans_tag "Your browser does not support video playback." %}</video>`;
+                        previewContent.innerHTML = `<video controls class="img-fluid"><source src="${escHtml(this.value)}" type="video/mp4">{% trans_tag "Your browser does not support video playback." %}</video>`;
                     } else {
-                        previewContent.innerHTML = `<div class="p-3"><p class="mb-2">{% trans_tag "Provided URL" %}:</p><a href="${this.value}" target="_blank" rel="noopener noreferrer" class="d-block text-truncate">${this.value}</a></div>`;
+                        previewContent.innerHTML = `<div class="p-3"><p class="mb-2">{% trans_tag "Provided URL" %}:</p><a href="${escHtml(this.value)}" target="_blank" rel="noopener noreferrer" class="d-block text-truncate">${escHtml(this.value)}</a></div>`;
                     }
                 }
             });

@@ -160,7 +160,7 @@
   id="toastContainer"
 ></div>
 {% endwith %} {% endblock %} {% block scripts %}
-<script>
+<script nonce="{{ request.csp_nonce }}">
   document.addEventListener("DOMContentLoaded", function () {
     // Actualizar barras de progreso y porcentajes
     function updateProgressElements() {

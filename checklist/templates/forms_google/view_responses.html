@@ -156,7 +156,7 @@
 
 {% block scripts %}
 <script src="{% static 'js/datetime-formatter.js' %}"></script>
-<script>
+<script nonce="{{ request.csp_nonce }}">
   document.addEventListener('DOMContentLoaded', function() {
     const rows = document.querySelectorAll('tbody tr');
     rows.forEach((row, i) => {

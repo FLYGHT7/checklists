@@ -84,7 +84,7 @@
 {% endblock %}
 
 {% block scripts %}
-<script>
+<script nonce="{{ request.csp_nonce }}">
   document.addEventListener('DOMContentLoaded', function() {
     // Añadir clases de Bootstrap a los campos del formulario
     const nameInput = document.getElementById('{{ form.name.id_for_label }}');
