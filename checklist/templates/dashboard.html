@@ -5,7 +5,7 @@
 {% block title %}{% trans_tag "Dashboard" %} - DragTask{% endblock %}
 {% block styles %}
 <!-- Regular CSS load -->
-<link rel="stylesheet" href="{% static 'css/dashboard.css' %}?v=16" />
+<link rel="stylesheet" href="{% static 'css/dashboard.css' %}?v=17" />
 {% endblock %}
 {% block content %}
 {% with delete_confirm_message=LANGUAGE_CODE|yesno:"Are you sure you want to delete this list?,¿Estás seguro de que quieres eliminar esta lista?" %}
@@ -24,10 +24,6 @@
           >{% trans_tag "Welcome" %}</span>, <span class="username-highlight">{{ user.username }}</span>
         </h1>
         <p class="welcome-date-line" id="dashboard-date" aria-live="polite"></p>
-      </div>
-      <div class="welcome-decoration" aria-hidden="true">
-        <div class="decoration-circle"></div>
-        <div class="decoration-circle"></div>
       </div>
     </div>
     </div><!-- /welcome-wrapper -->
