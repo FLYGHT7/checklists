@@ -18,9 +18,9 @@
   --bs-secondary-color: #505a76;
   --card-border-radius: 36px;
   --inner-card-radius: 18px;
-  --glass-base: #eef0fc;
-  --glass-light: rgba(152, 127, 242, 0.54);
-  --glass-cool: rgba(95, 190, 242, 0.48);
+  --glass-base: #eaedf7;
+  --glass-light: rgba(152, 127, 242, 0.38);
+  --glass-cool: rgba(95, 190, 242, 0.32);
   --glass-panel: #f8f9ff;
   --glass-tint: rgba(249, 250, 255, 0.5);
   --glass-highlight: rgba(255, 255, 255, 0.72);
@@ -61,8 +61,8 @@
   --bs-heading-color: #eef1ff;
   --bs-secondary-color: #ced7ee;
   --glass-base: #141a2d;
-  --glass-light: rgba(104, 83, 207, 0.57);
-  --glass-cool: rgba(48, 130, 192, 0.46);
+  --glass-light: rgba(104, 83, 207, 0.38);
+  --glass-cool: rgba(48, 130, 192, 0.30);
   --glass-panel: #252e46;
   --glass-tint: rgba(31, 41, 66, 0.6);
   --glass-highlight: rgba(220, 229, 255, 0.24);
