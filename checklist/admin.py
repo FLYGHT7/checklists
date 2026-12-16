@@ -1,3 +1,12 @@
 from django.contrib import admin
 
-# Register your models here.
+from .models import (
+    Checklist, ChecklistHeaderField, ChecklistItem, ChecklistPermission,
+    ChecklistRun, ChecklistRunHeaderValue, ChecklistRunItem, ChecklistSection,
+)
+
+for _model in (
+    Checklist, ChecklistHeaderField, ChecklistSection, ChecklistItem, ChecklistPermission,
+    ChecklistRun, ChecklistRunHeaderValue, ChecklistRunItem,
+):
+    admin.site.register(_model)

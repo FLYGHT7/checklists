@@ -440,3 +440,168 @@ class EmailChangeRequest(models.Model):
 
     def __str__(self):
         return f"Cambio de email para {self.user.username} → {self.new_email}"
+
+
+# ── Checklists (issues #21 and #22) ───────────────────────────────────────────
+
+class Checklist(models.Model):
+    """A reusable checklist: header fields, numbered sections and items.
+
+    When `is_template` is True every logged-in user can preview it and copy it.
+    """
+    title = models.CharField(max_length=255)
+    description = models.TextField(blank=True, default='')
+    owner = models.ForeignKey(User, on_delete=models.CASCADE, related_name='checklists')
+    is_template = models.BooleanField(default=False, db_index=True)
+    source_template = models.ForeignKey(
+        'self', null=True, blank=True, on_delete=models.SET_NULL, related_name='copies'
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-updated_at']
+
+    def __str__(self):
+        return self.title
+
+    def get_user_permission(self, user=None):
+        """'owner', 'editor', 'runner', 'viewer' or None."""
+        if user is None or not getattr(user, 'is_authenticated', False):
+            return None
+        if user == self.owner:
+            return 'owner'
+        perm = ChecklistPermission.objects.filter(checklist=self, user=user).first()
+        return perm.permission_type if perm else None
+
+    def can_edit(self, user):
+        return self.get_user_permission(user) in ('owner', 'editor')
+
+    def can_run(self, user):
+        return self.get_user_permission(user) in ('owner', 'editor', 'runner')
+
+    def can_view(self, user):
+        return self.get_user_permission(user) is not None or self.is_template
+
+    def can_view_runs(self, user):
+        return self.get_user_permission(user) is not None
+
+
+class ChecklistHeaderField(models.Model):
+    checklist = models.ForeignKey(Checklist, on_delete=models.CASCADE, related_name='header_fields')
+    label = models.CharField(max_length=100)
+    position = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ['position', 'id']
+
+    def __str__(self):
+        return self.label
+
+
+class ChecklistSection(models.Model):
+    checklist = models.ForeignKey(Checklist, on_delete=models.CASCADE, related_name='sections')
+    title = models.CharField(max_length=255)
+    position = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ['position', 'id']
+
+    def __str__(self):
+        return self.title
+
+
+class ChecklistItem(models.Model):
+    section = models.ForeignKey(ChecklistSection, on_delete=models.CASCADE, related_name='items')
+    description = models.TextField()
+    position = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ['position', 'id']
+
+    def __str__(self):
+        return self.description[:60]
+
+
+class ChecklistPermission(models.Model):
+    PERMISSION_CHOICES = (
+        ('editor', 'Editor'),
+        ('runner', 'Runner'),
+        ('viewer', 'Viewer'),
+    )
+    checklist = models.ForeignKey(Checklist, on_delete=models.CASCADE, related_name='permissions')
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='checklist_permissions')
+    permission_type = models.CharField(max_length=20, choices=PERMISSION_CHOICES)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ('checklist', 'user')
+
+    def __str__(self):
+        return f"{self.user.username} - {self.permission_type} on {self.checklist.title}"
+
+
+class ChecklistRun(models.Model):
+    """One filled-in copy of a checklist. Items are snapshotted at start."""
+    STATUS_CHOICES = (
+        ('in_progress', 'In progress'),
+        ('completed', 'Completed'),
+    )
+    checklist = models.ForeignKey(Checklist, on_delete=models.CASCADE, related_name='runs')
+    sequence = models.PositiveIntegerField()
+    name = models.CharField(max_length=255)
+    created_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name='checklist_runs')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='in_progress')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-sequence']
+        unique_together = ('checklist', 'sequence')
+
+    def __str__(self):
+        return f"#{self.sequence} {self.name}"
+
+    def summary(self):
+        from django.db.models import Count, Q
+        agg = self.items.aggregate(
+            total=Count('id'),
+            passed=Count('id', filter=Q(result='pass')),
+            failed=Count('id', filter=Q(result='fail')),
+            na=Count('id', filter=Q(result='na')),
+        )
+        return {
+            'pass': agg['passed'], 'fail': agg['failed'], 'na': agg['na'],
+            'pending': agg['total'] - agg['passed'] - agg['failed'] - agg['na'],
+            'total': agg['total'],
+        }
+
+
+class ChecklistRunHeaderValue(models.Model):
+    run = models.ForeignKey(ChecklistRun, on_delete=models.CASCADE, related_name='header_values')
+    label = models.CharField(max_length=100)
+    value = models.CharField(max_length=255, blank=True, default='')
+    position = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ['position', 'id']
+
+
+class ChecklistRunItem(models.Model):
+    RESULT_CHOICES = (
+        ('pass', 'Pass'),
+        ('fail', 'Fail'),
+        ('na', 'N/A'),
+    )
+    run = models.ForeignKey(ChecklistRun, on_delete=models.CASCADE, related_name='items')
+    item = models.ForeignKey(ChecklistItem, on_delete=models.SET_NULL, null=True, blank=True)
+    section_title = models.CharField(max_length=255)
+    number = models.CharField(max_length=20)
+    description = models.TextField()
+    result = models.CharField(max_length=10, choices=RESULT_CHOICES, blank=True, default='')
+    remarks = models.TextField(blank=True, default='')
+    position = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ['position', 'id']
