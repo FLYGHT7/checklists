@@ -150,11 +150,10 @@ class DashboardManager {
   }
 
   /**
-   * Configura y actualiza los indicadores de scroll horizontal
+   * Configura y actualiza los indicadores de scroll vertical
    */
   setupScrollIndicators() {
     const updateContainer = (container) => {
-      if (!container) return;
       const content = container.closest(".recent-section-content");
       if (!content) return;
 
@@ -167,9 +166,12 @@ class DashboardManager {
       content.classList.toggle("at-bottom", !hasOverflow || atBottom);
     };
 
-    ["todoListsContainer", "formsContainer"].forEach((containerId) => {
-      const container = document.getElementById(containerId);
-      if (!container || container.dataset.scrollBound === "true") return;
+    const containers = document.querySelectorAll(
+      ".dashboard-container .scrollable-cards-container",
+    );
+
+    containers.forEach((container) => {
+      if (container.dataset.scrollBound === "true") return;
 
       container.dataset.scrollBound = "true";
 
@@ -185,11 +187,7 @@ class DashboardManager {
     // Re-check on resize (layout shifts can change overflow)
     window.addEventListener(
       "resize",
-      () => {
-        ["todoListsContainer", "formsContainer"].forEach((id) => {
-          updateContainer(document.getElementById(id));
-        });
-      },
+      () => containers.forEach(updateContainer),
       { passive: true },
     );
   }

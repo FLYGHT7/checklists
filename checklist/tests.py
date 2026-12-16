@@ -153,6 +153,84 @@ class EmailVerificationGateTests(TestCase):
         self.assertEqual(self.client.get(reverse('dashboard')).status_code, 200)
 
 
+class DashboardChecklistTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.user = make_user('dashboard-user')
+        cls.other = make_user('other-owner')
+
+    def setUp(self):
+        self.client.force_login(self.user)
+        self.dashboard_url = reverse('dashboard')
+
+    def test_dashboard_lists_only_owned_and_directly_shared_checklists(self):
+        own = Checklist.objects.create(owner=self.user, title='Own checklist')
+        own_template = Checklist.objects.create(
+            owner=self.user, title='Own template', is_template=True,
+        )
+        for recipient in (self.other, make_user('additional-recipient')):
+            ChecklistPermission.objects.create(checklist=own, user=recipient, permission_type='viewer')
+
+        shared = [
+            Checklist.objects.create(owner=self.other, title=f'Shared with {role}')
+            for role in ('editor', 'runner', 'viewer')
+        ]
+        for checklist, role in zip(shared, ('editor', 'runner', 'viewer')):
+            ChecklistPermission.objects.create(checklist=checklist, user=self.user, permission_type=role)
+
+        hidden = [
+            Checklist.objects.create(owner=self.other, title='Someone else’s private checklist'),
+            Checklist.objects.create(owner=self.other, title='Gallery-only template', is_template=True),
+        ]
+        response = self.client.get(self.dashboard_url)
+        self.assertCountEqual(response.context['recent_checklists'], [own, own_template, *shared])
+        for checklist in [own, own_template, *shared]:
+            self.assertContains(response, f'href="{reverse("checklist_detail", args=[checklist.pk])}"')
+            self.assertContains(response, checklist.title)
+        for checklist in hidden:
+            self.assertNotContains(response, f'href="{reverse("checklist_detail", args=[checklist.pk])}"')
+            self.assertNotContains(response, checklist.title)
+
+        ChecklistPermission.objects.filter(checklist=shared[0], user=self.user).delete()
+        response = self.client.get(self.dashboard_url)
+        self.assertNotContains(response, shared[0].title)
+        self.assertNotContains(response, f'href="{reverse("checklist_detail", args=[shared[0].pk])}"')
+
+    def test_dashboard_filters_before_ordering_and_limiting_recent_checklists(self):
+        now = timezone.now()
+        owned = [
+            Checklist.objects.create(owner=self.user, title=f'Owned {number}')
+            for number in range(20)
+        ]
+        for days_ago, checklist in enumerate(reversed(owned)):
+            Checklist.objects.filter(pk=checklist.pk).update(updated_at=now - timedelta(days=days_ago))
+        shared = Checklist.objects.create(owner=self.other, title='Shared')
+        ChecklistPermission.objects.create(checklist=shared, user=self.user, permission_type='viewer')
+        Checklist.objects.filter(pk=shared.pk).update(updated_at=now)
+        Checklist.objects.create(owner=self.other, title='More recent private checklist')
+
+        response = self.client.get(self.dashboard_url)
+        self.assertEqual(list(response.context['recent_checklists']), [shared, *reversed(owned[1:])])
+
+    def test_empty_panel_keeps_its_actions_and_supports_both_languages(self):
+        for language, heading, message in (
+            ('en', 'Recent Checklists', 'No recent checklists.'),
+            ('es', 'Checklists recientes', 'No hay checklists recientes.'),
+        ):
+            with self.subTest(language=language):
+                response = self.client.get(self.dashboard_url, {'set_language': language})
+                self.assertContains(response, heading)
+                self.assertContains(response, message)
+                self.assertRegex(
+                    response.content.decode(),
+                    rf'id="recent-checklists-title">\s*<i[^>]*></i>\s*{heading}\s*'
+                    r'<span class="section-count-badge">0</span>',
+                )
+                self.assertContains(response, f'href="{reverse("checklist_create")}"')
+                self.assertContains(response, f'href="{reverse("checklist_list")}"')
+                self.assertNotContains(response, 'id="checklistsContainer"')
+
+
 class LoginTests(TestCase):
     def setUp(self):
         self.user = make_user('pilot')

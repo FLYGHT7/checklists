@@ -67,9 +67,9 @@
     <!-- Secciones Recientes -->
     <div class="row g-3">
       <!-- Todo Lists Recientes -->
-      <div class="col-lg-6">
+      <div class="col-lg-6 col-xxl-4">
         <div class="recent-section-card">
-          <div class="recent-section-header">
+          <div class="recent-section-header flex-wrap row-gap-2">
             <h2 class="recent-section-title">
               <i class="bi bi-list-check" aria-hidden="true"></i>
               {% trans_tag "Recent Todo Lists" %}
@@ -227,9 +227,9 @@
       </div>
 
       <!-- Formularios Recientes -->
-      <div class="col-lg-6">
+      <div class="col-lg-6 col-xxl-4">
         <div class="recent-section-card">
-          <div class="recent-section-header">
+          <div class="recent-section-header flex-wrap row-gap-2">
             <h2 class="recent-section-title">
               <i class="bi bi-file-earmark-text" aria-hidden="true"></i>
               {% trans_tag "Recent Forms" %}
@@ -352,6 +352,57 @@
             {% endif %}
           </div>
         </div>
+      </div>
+
+      <div class="col-12 col-xxl-4">
+        <section class="recent-section-card" aria-labelledby="recent-checklists-title">
+          <div class="recent-section-header flex-wrap row-gap-2">
+            <h2 class="recent-section-title" id="recent-checklists-title">
+              <i class="bi bi-clipboard-check" aria-hidden="true"></i>
+              {% trans_tag "Recent Checklists" %}
+              <span class="section-count-badge">{{ recent_checklists|length }}</span>
+            </h2>
+            <div class="d-flex gap-2 align-items-center">
+              <a href="{% url 'checklist_create' %}" class="btn-new-item" aria-label="{% trans_tag 'New checklist' %}">
+                <i class="bi bi-plus-lg" aria-hidden="true"></i> {% trans_tag "New" %}
+              </a>
+              <a href="{% url 'checklist_list' %}" class="view-all-button" aria-label="{% trans_tag 'View all checklists' %}">
+                {% trans_tag "View all" %}
+                <i class="bi bi-arrow-right" aria-hidden="true"></i>
+              </a>
+            </div>
+          </div>
+
+          <div class="recent-section-content">
+            {% if recent_checklists %}
+            <div class="scrollable-cards-container" id="checklistsContainer">
+              {% for checklist in recent_checklists %}
+              <div class="modern-card">
+                <div class="modern-card-left">
+                  <div class="modern-card-icon">
+                    <i class="bi bi-clipboard-check" aria-hidden="true"></i>
+                  </div>
+                </div>
+                <div class="modern-card-content">
+                  <div class="modern-card-header">
+                    <h3 class="modern-card-title text-break">
+                      <a href="{% url 'checklist_detail' checklist_id=checklist.pk %}">{{ checklist.title }}</a>
+                    </h3>
+                    <time class="modern-card-date" datetime="{{ checklist.updated_at|date:'c' }}">
+                      <i class="bi bi-calendar3" aria-hidden="true"></i> {{ checklist.updated_at|date:"d/m/Y" }}
+                    </time>
+                  </div>
+                </div>
+              </div>
+              {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-state">
+              <p class="mb-0">{% trans_tag "No recent checklists." %}</p>
+            </div>
+            {% endif %}
+          </div>
+        </section>
       </div>
     </div><!-- /row recientes -->
   </div><!-- /container-fluid -->
