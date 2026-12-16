@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load custom_i18n %}
+
+{% block title %}{{ checklist.title }} - DragTask{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{% static 'css/checklists.css' %}?v={% now 'U' %}">
+{% endblock %}
+
+{% block content %}
+<div class="container cl-page">
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <div>
+      <h1 class="h3 mb-1">{{ checklist.title }}
+        {% if checklist.is_template %}<span class="badge text-bg-info align-middle">{% trans_tag "Template" %}</span>{% endif %}
+      </h1>
+      {% if checklist.description %}<p class="text-muted mb-0">{{ checklist.description }}</p>{% endif %}
+      <p class="small text-muted mb-0">{% trans_tag "Owner" %}: {{ checklist.owner.username }}</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      {% if can_run %}
+      <a href="{% url 'checklist_run_start' checklist.id %}" class="btn btn-primary"><i class="bi bi-play-fill me-1" aria-hidden="true"></i>{% trans_tag "New run" %}</a>
+      {% endif %}
+      <form method="post" action="{% url 'checklist_use_template' checklist.id %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-outline-primary">{% trans_tag "Make my own copy" %}</button>
+      </form>
+      {% if can_edit %}<a href="{% url 'checklist_edit' checklist.id %}" class="btn btn-outline-secondary">{% trans_tag "Edit" %}</a>{% endif %}
+      {% if is_owner %}<a href="{% url 'checklist_share' checklist.id %}" class="btn btn-outline-secondary">{% trans_tag "Share" %}</a>{% endif %}
+    </div>
+  </div>
+  {% include 'checklists/_messages.html' %}
+
+  <div class="row g-4">
+    <div class="col-lg-7">
+      <h2 class="h5">{% trans_tag "Structure" %}</h2>
+      {% if header_fields %}
+      <p class="small text-muted">{% trans_tag "Header fields" %}: {% for h in header_fields %}{{ h.label }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+      {% endif %}
+      {% for s_no, section, items in sections %}
+      <table class="table table-sm cl-table">
+        <thead>
+          <tr class="cl-section-row"><th colspan="2">{{ s_no }}. {{ section.title }}</th></tr>
+        </thead>
+        <tbody>
+          {% for number, item in items %}
+          <tr><td class="cl-num">{{ number }}</td><td>{{ item.description }}</td></tr>
+          {% empty %}
+          <tr><td colspan="2" class="text-muted small">{% trans_tag "No items yet." %}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% empty %}
+      <p class="text-muted">{% trans_tag "No sections yet." %}</p>
+      {% endfor %}
+    </div>
+
+    <div class="col-lg-5">
+      {% if permission %}
+      <h2 class="h5">{% trans_tag "Runs" %}</h2>
+      {% if runs %}
+      <ul class="list-group">
+        {% for run in runs %}
+        <li class="list-group-item">
+          <a href="{% url 'checklist_run_detail' run.id %}" class="fw-semibold text-decoration-none">#{{ run.sequence }} {{ run.name }}</a>
+          <div class="small text-muted">
+            {% if run.status == 'completed' %}<span class="badge text-bg-success">{% trans_tag "Completed" %}</span>{% else %}<span class="badge text-bg-warning">{% trans_tag "In progress" %}</span>{% endif %}
+            {{ run.created_at|date:"d/m/Y H:i" }}
+          </div>
+          <div class="small mt-1">
+            <span class="badge cl-pass">{% trans_tag "Pass" %} {{ run.stats.pass }}</span>
+            <span class="badge cl-fail">{% trans_tag "Fail" %} {{ run.stats.fail }}</span>
+            <span class="badge cl-na">{% trans_tag "N/A" %} {{ run.stats.na }}</span>
+            <span class="badge text-bg-light border">{% trans_tag "Pending" %} {{ run.stats.pending }}</span>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="text-muted">{% trans_tag "No runs yet." %}</p>
+      {% endif %}
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

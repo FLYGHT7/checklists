@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load custom_i18n %}
+
+{% block title %}{% trans_tag "Checklists" %} - DragTask{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{% static 'css/checklists.css' %}?v={% now 'U' %}">
+{% endblock %}
+
+{% block content %}
+<div class="container cl-page">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <h1 class="h3 mb-0"><i class="bi bi-clipboard-check me-2" aria-hidden="true"></i>{% trans_tag "Checklists" %}</h1>
+    <div class="d-flex gap-2">
+      <a href="{% url 'checklist_templates' %}" class="btn btn-outline-primary">
+        <i class="bi bi-collection me-1" aria-hidden="true"></i>{% trans_tag "Templates" %}
+        <span class="badge text-bg-secondary">{{ template_count }}</span>
+      </a>
+      <a href="{% url 'checklist_create' %}" class="btn btn-primary">
+        <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{% trans_tag "New checklist" %}
+      </a>
+    </div>
+  </div>
+  {% include 'checklists/_messages.html' %}
+
+  <h2 class="h5">{% trans_tag "My checklists" %}</h2>
+  {% if checklists %}
+  <div class="row g-3 mb-4">
+    {% for c in checklists %}
+    <div class="col-md-6 col-lg-4">
+      <div class="card h-100 cl-card">
+        <div class="card-body">
+          <h3 class="h6 card-title">
+            <a href="{% url 'checklist_detail' c.id %}" class="stretched-link text-decoration-none">{{ c.title }}</a>
+          </h3>
+          {% if c.description %}<p class="card-text small text-muted">{{ c.description|truncatechars:100 }}</p>{% endif %}
+        </div>
+        <div class="card-footer small text-muted d-flex justify-content-between">
+          <span>{{ c.run_count }} {% trans_tag "Runs" %}</span>
+          {% if c.is_template %}<span class="badge text-bg-info">{% trans_tag "Template" %}</span>{% endif %}
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="text-muted mb-4">{% trans_tag "You have no checklists yet. Create one or start from a template." %}</p>
+  {% endif %}
+
+  {% if shared_checklists %}
+  <h2 class="h5">{% trans_tag "Shared with me" %}</h2>
+  <div class="row g-3">
+    {% for c in shared_checklists %}
+    <div class="col-md-6 col-lg-4">
+      <div class="card h-100 cl-card">
+        <div class="card-body">
+          <h3 class="h6 card-title">
+            <a href="{% url 'checklist_detail' c.id %}" class="stretched-link text-decoration-none">{{ c.title }}</a>
+          </h3>
+          <p class="card-text small text-muted mb-0">{% trans_tag "Owner" %}: {{ c.owner.username }}</p>
+        </div>
+        <div class="card-footer small text-muted">{{ c.run_count }} {% trans_tag "Runs" %}</div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
