@@ -93,7 +93,7 @@ class DashboardManager {
     this.setupScrollIndicators();
     this.syncAllProgressBars();
 
-    // Mostrar skeleton en barras de progreso y stat de Completed antes del fetch
+    // Mostrar skeleton en las barras de progreso antes del fetch
     this.showSkeletons();
 
     // Configurar intervalo de actualización
@@ -104,16 +104,9 @@ class DashboardManager {
   }
 
   /**
-   * Añade skeleton-shimmer a los elementos que se actualizan vía fetch
+   * Añade skeleton-shimmer a las barras de progreso que se actualizan vía fetch
    */
   showSkeletons() {
-    // Stat number: solo el de Completed se recalcula via JS
-    const completedEl = document.querySelector(
-      this.config.selectors.totalCompleted,
-    );
-    if (completedEl) completedEl.classList.add("skeleton-shimmer");
-
-    // Progress bars: todas se recalculan via fetch
     document
       .querySelectorAll(this.config.selectors.listProgressBar)
       .forEach((bar) => bar.classList.add("skeleton-shimmer"));
@@ -254,7 +247,6 @@ class DashboardManager {
       );
       if (totalCompletedElement) {
         totalCompletedElement.textContent = totalCompletedTasks;
-        totalCompletedElement.classList.remove("skeleton-shimmer");
       }
     } catch (error) {
       console.error("Error al actualizar estadísticas:", error);
