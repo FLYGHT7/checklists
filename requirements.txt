@@ -24,7 +24,7 @@ rcssmin==1.1.2
 requests==2.34.2
 rjsmin==1.2.2
 sqlparse==0.6.1
-typing_extensions==4.12.2
+typing_extensions==4.16.0
 tzdata==2026.6
 urllib3==2.8.0
 whitenoise==6.9.0
