@@ -143,6 +143,11 @@ class ShareLinkTests(TestCase):
 
 
 class EmailVerificationGateTests(TestCase):
+    def test_anonymous_dashboard_redirects_to_login(self):
+        dashboard_url = reverse('dashboard')
+        response = self.client.get(dashboard_url)
+        self.assertRedirects(response, f"{reverse('login')}?next={dashboard_url}")
+
     def test_unverified_user_is_redirected(self):
         self.client.force_login(make_user('pending', verified=False))
         response = self.client.get(reverse('dashboard'))
