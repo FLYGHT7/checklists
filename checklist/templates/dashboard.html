@@ -3,18 +3,17 @@
 {% load custom_i18n %}
 
 {% block title %}{% trans_tag "Dashboard" %} - DragTask{% endblock %}
+{% block body_class %}dashboard-page{% endblock %}
 {% block styles %}
 <!-- Regular CSS load -->
-<link rel="stylesheet" href="{% static 'css/dashboard.css' %}?v=17" />
+<link rel="stylesheet" href="{% static 'css/dashboard.css' %}?v=20" />
 {% endblock %}
 {% block content %}
 {% with delete_confirm_message=LANGUAGE_CODE|yesno:"Are you sure you want to delete this list?,¿Estás seguro de que quieres eliminar esta lista?" %}
-<div class="dashboard-container">
+<main class="dashboard-container">
   <div class="container-fluid px-4 py-3">
 
-    <!-- Header de bienvenida (compacto) -->
-    <div class="welcome-wrapper" id="welcomeWrapper">
-    <div class="welcome-header" id="welcomeHeader">
+    <div class="welcome-header mb-3">
       <div class="welcome-content">
         <h1 class="dashboard-title">
           <span id="dashboard-greeting"
@@ -26,7 +25,6 @@
         <p class="welcome-date-line" id="dashboard-date" aria-live="polite"></p>
       </div>
     </div>
-    </div><!-- /welcome-wrapper -->
 
     <!-- Stats mini-bar -->
     <div class="stats-mini-bar mb-3" id="statsMiniBar">
@@ -61,7 +59,7 @@
     </div>
 
     <!-- Secciones Recientes -->
-    <div class="row g-3">
+    <div class="row g-3 dashboard-sections">
       <!-- Todo Lists Recientes -->
       <div class="col-lg-6 col-xxl-4">
         <div class="recent-section-card">
@@ -95,9 +93,9 @@
                 <div class="modern-card-content">
                   <div class="modern-card-header">
                     <div class="d-flex justify-content-between align-items-start gap-2">
-                      <h5 class="modern-card-title">
+                      <h3 class="modern-card-title">
                         <a href="{% url 'view_todo_list' list_id=todo_list.id %}">{{ todo_list.name }}</a>
-                      </h5>
+                      </h3>
                       <div class="card-quick-actions">
                         <a href="{% url 'view_todo_list' list_id=todo_list.id %}" class="card-action-btn" aria-label="{% trans_tag 'View' %} {{ todo_list.name }}">
                           <i class="bi bi-eye" aria-hidden="true"></i>
@@ -184,38 +182,8 @@
             </div>
             {% else %}
             <div class="empty-state">
-              <div class="empty-icon">
-                <svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                  <!-- Clipboard base -->
-                  <rect x="20" y="22" width="80" height="88" rx="10" fill="#6366f1" fill-opacity="0.12"/>
-                  <rect x="20" y="22" width="80" height="88" rx="10" stroke="#6366f1" stroke-opacity="0.35" stroke-width="2"/>
-                  <!-- Clipboard top clip -->
-                  <rect x="40" y="14" width="40" height="18" rx="7" fill="#6366f1" fill-opacity="0.2" stroke="#6366f1" stroke-opacity="0.4" stroke-width="2"/>
-                  <!-- Row 1 check + line -->
-                  <circle cx="40" cy="54" r="7" fill="#6366f1" fill-opacity="0.18" stroke="#6366f1" stroke-opacity="0.5" stroke-width="1.5"/>
-                  <polyline points="36.5,54 39,57 43.5,51" stroke="#6366f1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.7"/>
-                  <rect x="53" y="50" width="34" height="7" rx="3.5" fill="#6366f1" fill-opacity="0.2"/>
-                  <!-- Row 2 empty circle + shorter line -->
-                  <circle cx="40" cy="74" r="7" fill="none" stroke="#6366f1" stroke-opacity="0.3" stroke-width="1.5"/>
-                  <rect x="53" y="70" width="26" height="7" rx="3.5" fill="#6366f1" fill-opacity="0.12"/>
-                  <!-- Row 3 empty circle + shorter line -->
-                  <circle cx="40" cy="94" r="7" fill="none" stroke="#6366f1" stroke-opacity="0.2" stroke-width="1.5"/>
-                  <rect x="53" y="90" width="20" height="7" rx="3.5" fill="#6366f1" fill-opacity="0.08"/>
-                  <!-- Sparkle top-right -->
-                  <circle cx="95" cy="28" r="4" fill="#a5b4fc" fill-opacity="0.6"/>
-                  <circle cx="88" cy="18" r="2.5" fill="#6366f1" fill-opacity="0.4"/>
-                </svg>
-              </div>
-              <h4>{% trans_tag "You don't have recent Todo Lists" %}</h4>
-              <p>
-                {% trans_tag "Create your first list to organize your tasks" %}
-              </p>
-              <a
-                href="{% url 'create_todo_list' %}"
-                class="btn btn-primary mt-2"
-              >
-                <i class="bi bi-plus-lg" aria-hidden="true"></i> {% trans_tag "Create Todo List" %}
-              </a>
+              <i class="bi bi-list-check" aria-hidden="true"></i>
+              <p>{% trans_tag "You don't have recent Todo Lists" %}</p>
             </div>
             {% endif %}
           </div>
@@ -255,9 +223,9 @@
                 <div class="modern-card-content">
                   <div class="modern-card-header">
                     <div class="d-flex justify-content-between align-items-start gap-2">
-                      <h5 class="modern-card-title">
+                      <h3 class="modern-card-title">
                         <a href="{% url 'gform_edit' form_id=form.id %}">{{ form.title }}</a>
-                      </h5>
+                      </h3>
                       <div class="card-quick-actions">
                         <a href="{% url 'gform_edit' form_id=form.id %}" class="card-action-btn" aria-label="{% trans_tag 'Edit' %} {{ form.title }}">
                           <i class="bi bi-pencil" aria-hidden="true"></i>
@@ -316,34 +284,8 @@
             </div>
             {% else %}
             <div class="empty-state">
-              <div class="empty-icon">
-                <svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                  <!-- Form sheet -->
-                  <rect x="22" y="16" width="76" height="92" rx="10" fill="#0ea5e9" fill-opacity="0.1"/>
-                  <rect x="22" y="16" width="76" height="92" rx="10" stroke="#0ea5e9" stroke-opacity="0.35" stroke-width="2"/>
-                  <!-- Folded corner -->
-                  <path d="M82 16 L98 32 L82 32 Z" fill="#0ea5e9" fill-opacity="0.18"/>
-                  <path d="M82 16 L98 32" stroke="#0ea5e9" stroke-opacity="0.35" stroke-width="1.5"/>
-                  <!-- Title bar -->
-                  <rect x="34" y="38" width="44" height="8" rx="4" fill="#0ea5e9" fill-opacity="0.3"/>
-                  <!-- Field 1 label + input -->
-                  <rect x="34" y="56" width="22" height="5" rx="2.5" fill="#0ea5e9" fill-opacity="0.2"/>
-                  <rect x="34" y="64" width="52" height="9" rx="4" fill="#0ea5e9" fill-opacity="0.1" stroke="#0ea5e9" stroke-opacity="0.25" stroke-width="1.2"/>
-                  <!-- Field 2 label + input -->
-                  <rect x="34" y="80" width="28" height="5" rx="2.5" fill="#0ea5e9" fill-opacity="0.2"/>
-                  <rect x="34" y="88" width="52" height="9" rx="4" fill="#0ea5e9" fill-opacity="0.1" stroke="#0ea5e9" stroke-opacity="0.25" stroke-width="1.2"/>
-                  <!-- Sparkle -->
-                  <circle cx="100" cy="22" r="4" fill="#7dd3fc" fill-opacity="0.6"/>
-                  <circle cx="18" cy="98" r="3" fill="#0ea5e9" fill-opacity="0.35"/>
-                </svg>
-              </div>
-              <h4>{% trans_tag "You don't have recent Forms" %}</h4>
-              <p>
-                {% trans_tag "Create your first form to collect information" %}
-              </p>
-              <a href="{% url 'gform_create' %}" class="btn btn-primary mt-2">
-                <i class="bi bi-plus-lg" aria-hidden="true"></i> {% trans_tag "Create Form" %}
-              </a>
+              <i class="bi bi-file-earmark-text" aria-hidden="true"></i>
+              <p>{% trans_tag "You don't have recent Forms" %}</p>
             </div>
             {% endif %}
           </div>
@@ -394,7 +336,8 @@
             </div>
             {% else %}
             <div class="empty-state">
-              <p class="mb-0">{% trans_tag "No recent checklists." %}</p>
+              <i class="bi bi-clipboard-check" aria-hidden="true"></i>
+              <p>{% trans_tag "No recent checklists." %}</p>
             </div>
             {% endif %}
           </div>
@@ -402,33 +345,11 @@
       </div>
     </div><!-- /row recientes -->
   </div><!-- /container-fluid -->
-</div><!-- /dashboard-container -->
+</main><!-- /dashboard-container -->
 {% endwith %}
 {% endblock %}
 {% block scripts %}
 <script src="{% static 'js/dashboard.js' %}"></script>
-<!-- Welcome: show once per session, then collapse -->
-<script nonce="{{ request.csp_nonce }}">
-(function () {
-  var wrapper = document.getElementById('welcomeWrapper');
-  if (!wrapper) return;
-  var KEY = 'dashboardWelcomeShown';
-  if (sessionStorage.getItem(KEY)) {
-    // Already shown this session — hide immediately (no animation)
-    wrapper.classList.add('welcome-gone');
-  } else {
-    // First visit this session — show for 3s then collapse
-    sessionStorage.setItem(KEY, '1');
-    setTimeout(function () {
-      wrapper.classList.add('welcome-collapsing');
-      // After transition ends, snap to gone
-      wrapper.addEventListener('transitionend', function () {
-        wrapper.classList.add('welcome-gone');
-      }, { once: true });
-    }, 3000);
-  }
-}());
-</script>
 <!-- Stat count-up animation -->
 <script nonce="{{ request.csp_nonce }}">
 (function () {
