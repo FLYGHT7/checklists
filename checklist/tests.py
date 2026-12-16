@@ -11,8 +11,10 @@ from django.urls import reverse
 from django.utils import timezone
 
 from .forms import GQuestionForm
+from . import checklist_services as svc
 from .models import (
-    BankQuestion, FormPermission, FormShareLink, GAnswer, GForm, GQuestion, GResponse,
+    BankQuestion, Checklist, ChecklistItem, ChecklistPermission, ChecklistRun, ChecklistSection,
+    FormPermission, FormShareLink, GAnswer, GForm, GQuestion, GResponse,
 )
 
 
@@ -24,6 +26,18 @@ def make_user(username, verified=True, password='S3cure-pass-123', **extra):
     profile.email_verified = verified
     profile.save()
     return user
+
+
+def make_checklist(owner, title='IFP', sections=(("Criteria", ("Item one", "Item two")),), template=False):
+    checklist = svc.create_checklist(owner, title)
+    for s_pos, (sec_title, items) in enumerate(sections):
+        section = ChecklistSection.objects.create(checklist=checklist, title=sec_title, position=s_pos)
+        for i_pos, text in enumerate(items):
+            ChecklistItem.objects.create(section=section, description=text, position=i_pos)
+    if template:
+        checklist.is_template = True
+        checklist.save()
+    return checklist
 
 
 class PassFailQuestionTypeTests(TestCase):
@@ -238,8 +252,16 @@ class SecurityHeaderTests(TestCase):
         user = make_user('pilot')
         form = GForm.objects.create(title='F', user=user)
         GQuestion.objects.create(form=form, text='Q', question_type='pass_fail')
+        checklist = make_checklist(user)
+        run = svc.start_run(checklist, user, 'Run A', {})
         self.client.force_login(user)
-        urls = [reverse('dashboard'), reverse('todo_lists'), reverse('gform_list'),
+        urls = [reverse('checklist_list'), reverse('checklist_templates'),
+                reverse('checklist_detail', args=[checklist.id]),
+                reverse('checklist_edit', args=[checklist.id]),
+                reverse('checklist_run_start', args=[checklist.id]),
+                reverse('checklist_run_detail', args=[run.id]),
+                reverse('checklist_share', args=[checklist.id]),
+                reverse('dashboard'), reverse('todo_lists'), reverse('gform_list'),
                 reverse('gform_edit', args=[form.id]), reverse('gform_respond', args=[form.id]),
                 reverse('gform_question_bank'), reverse('settings'),
                 reverse('gform_share_form', args=[form.id])]
@@ -301,3 +323,242 @@ class HealthzTests(TestCase):
         self.assertEqual(response.json()['db'], 'ok')
         self.assertIn('revision', response.json())
         self.assertEqual(response['Cache-Control'], 'no-store')
+
+
+
+class ChecklistServiceTests(TestCase):
+    def setUp(self):
+        self.owner = make_user('owner')
+        self.other = make_user('other')
+
+    def test_create_adds_default_header_fields(self):
+        checklist = svc.create_checklist(self.owner, 'X')
+        self.assertEqual(
+            [h.label for h in checklist.header_fields.all()],
+            ['Procedure Name', 'Airport', 'Minima Lines'],
+        )
+
+    def test_copy_is_deep_and_independent(self):
+        master = make_checklist(self.owner, template=True)
+        copy = svc.copy_checklist(master, self.other)
+        self.assertEqual(copy.owner, self.other)
+        self.assertFalse(copy.is_template)
+        self.assertEqual(copy.source_template, master)
+        self.assertEqual(copy.header_fields.count(), 3)
+        self.assertEqual(ChecklistItem.objects.filter(section__checklist=copy).count(), 2)
+        ChecklistItem.objects.filter(section__checklist=copy).update(description='changed')
+        self.assertFalse(ChecklistItem.objects.filter(section__checklist=master, description='changed').exists())
+        # a copy of a copy still points at the original master
+        self.assertEqual(svc.copy_checklist(copy, self.owner).source_template, master)
+
+    def test_start_run_sequences_and_snapshots(self):
+        checklist = make_checklist(self.owner, sections=(('A', ('a1', 'a2')), ('B', ('b1',))))
+        field = checklist.header_fields.first()
+        run1 = svc.start_run(checklist, self.owner, 'First', {field.id: 'LOW-RNAV'})
+        run2 = svc.start_run(checklist, self.owner, 'Second', {})
+        self.assertEqual((run1.sequence, run2.sequence), (1, 2))
+        self.assertEqual([i.number for i in run1.items.all()], ['1.1', '1.2', '2.1'])
+        self.assertEqual(run1.header_values.first().value, 'LOW-RNAV')
+        ChecklistItem.objects.filter(description='a1').update(description='edited')
+        ChecklistItem.objects.filter(description='a2').delete()
+        self.assertEqual(run1.items.count(), 3)
+        self.assertTrue(run1.items.filter(description='a1').exists())
+
+    def test_start_run_on_empty_checklist_fails(self):
+        with self.assertRaises(ValueError):
+            svc.start_run(svc.create_checklist(self.owner, 'Empty'), self.owner, 'x', {})
+
+    def test_save_results_ignores_foreign_ids_and_bad_values(self):
+        checklist = make_checklist(self.owner)
+        run = svc.start_run(checklist, self.owner, 'r', {})
+        other_run = svc.start_run(checklist, self.owner, 'r2', {})
+        mine = run.items.first()
+        theirs = other_run.items.first()
+        svc.save_run_results(run, {mine.id: ('bogus', 'x' * 5000), theirs.id: ('pass', 'hack')})
+        mine.refresh_from_db(); theirs.refresh_from_db()
+        self.assertEqual(mine.result, '')
+        self.assertEqual(len(mine.remarks), svc.MAX_REMARKS)
+        self.assertEqual(theirs.result, '')
+
+    def test_complete_requires_all_answered(self):
+        run = svc.start_run(make_checklist(self.owner), self.owner, 'r', {})
+        with self.assertRaises(ValueError):
+            svc.complete_run(run)
+        svc.save_run_results(run, {i.id: ('pass', '') for i in run.items.all()})
+        svc.complete_run(run)
+        run.refresh_from_db()
+        self.assertEqual(run.status, 'completed')
+        self.assertIsNotNone(run.completed_at)
+        self.assertEqual(run.summary()['pass'], 2)
+
+    def test_move_swaps_positions(self):
+        checklist = make_checklist(self.owner)
+        first, second = checklist.sections.first().items.all()
+        svc.move(second, 'up')
+        self.assertEqual(list(checklist.sections.first().items.values_list('description', flat=True)),
+                         ['Item two', 'Item one'])
+        svc.move(second, 'up')  # already first: no-op
+        self.assertEqual(checklist.sections.first().items.first().description, 'Item two')
+
+
+class ChecklistPermissionTests(TestCase):
+    def setUp(self):
+        self.owner = make_user('owner')
+        self.stranger = make_user('stranger')
+        self.checklist = make_checklist(self.owner)
+        self.run = svc.start_run(self.checklist, self.owner, 'r', {})
+
+    def get(self, user, name, *args):
+        self.client.force_login(user)
+        return self.client.get(reverse(name, args=args))
+
+    def post(self, user, name, *args, data=None):
+        self.client.force_login(user)
+        return self.client.post(reverse(name, args=args), data or {})
+
+    def test_stranger_is_blocked_from_private_checklist(self):
+        for name, arg in (('checklist_detail', self.checklist.id), ('checklist_edit', self.checklist.id),
+                          ('checklist_run_detail', self.run.id), ('checklist_run_export', self.run.id),
+                          ('checklist_run_start', self.checklist.id), ('checklist_share', self.checklist.id)):
+            with self.subTest(name=name):
+                self.assertEqual(self.get(self.stranger, name, arg).status_code, 403)
+
+    def test_template_is_previewable_and_copyable_but_runs_stay_private(self):
+        self.checklist.is_template = True
+        self.checklist.save()
+        self.assertEqual(self.get(self.stranger, 'checklist_detail', self.checklist.id).status_code, 200)
+        self.assertEqual(self.get(self.stranger, 'checklist_run_detail', self.run.id).status_code, 403)
+        self.assertEqual(self.get(self.stranger, 'checklist_edit', self.checklist.id).status_code, 403)
+        response = self.post(self.stranger, 'checklist_use_template', self.checklist.id)
+        copy = Checklist.objects.get(owner=self.stranger)
+        self.assertRedirects(response, reverse('checklist_edit', args=[copy.id]))
+        self.assertEqual(copy.source_template, self.checklist)
+        self.assertIn(self.checklist.title, self.get(self.stranger, 'checklist_templates').content.decode())
+
+    def test_private_checklist_cannot_be_copied_by_stranger(self):
+        self.assertEqual(self.post(self.stranger, 'checklist_use_template', self.checklist.id).status_code, 403)
+
+    def test_runner_runs_but_cannot_edit(self):
+        ChecklistPermission.objects.create(checklist=self.checklist, user=self.stranger, permission_type='runner')
+        self.assertEqual(self.get(self.stranger, 'checklist_edit', self.checklist.id).status_code, 403)
+        response = self.post(self.stranger, 'checklist_run_start', self.checklist.id, data={'name': 'mine'})
+        new_run = ChecklistRun.objects.get(name='mine')
+        self.assertRedirects(response, reverse('checklist_run_detail', args=[new_run.id]))
+        self.assertEqual(self.post(self.stranger, 'checklist_item_delete',
+                                   ChecklistItem.objects.first().id).status_code, 403)
+
+    def test_viewer_cannot_start_run(self):
+        ChecklistPermission.objects.create(checklist=self.checklist, user=self.stranger, permission_type='viewer')
+        self.assertEqual(self.get(self.stranger, 'checklist_detail', self.checklist.id).status_code, 200)
+        self.assertEqual(self.get(self.stranger, 'checklist_run_start', self.checklist.id).status_code, 403)
+
+    def test_only_owner_toggles_shares_deletes(self):
+        ChecklistPermission.objects.create(checklist=self.checklist, user=self.stranger, permission_type='editor')
+        for name in ('checklist_toggle_template', 'checklist_delete', 'checklist_share_add'):
+            with self.subTest(name=name):
+                self.assertEqual(self.post(self.stranger, name, self.checklist.id).status_code, 403)
+        self.checklist.refresh_from_db()
+        self.assertFalse(self.checklist.is_template)
+        self.post(self.owner, 'checklist_toggle_template', self.checklist.id)
+        self.checklist.refresh_from_db()
+        self.assertTrue(self.checklist.is_template)
+
+    def test_share_by_email_and_listing(self):
+        self.post(self.owner, 'checklist_share_add', self.checklist.id,
+                  data={'user_email': self.stranger.email, 'permission_type': 'runner'})
+        self.assertEqual(self.checklist.permissions.get().permission_type, 'runner')
+        self.assertIn(self.checklist.title, self.get(self.stranger, 'checklist_list').content.decode())
+        self.post(self.owner, 'checklist_share_add', self.checklist.id,
+                  data={'user_email': 'nobody@example.com', 'permission_type': 'runner'})
+        self.assertEqual(self.checklist.permissions.count(), 1)
+
+    def test_editing_requires_post(self):
+        self.client.force_login(self.owner)
+        self.assertEqual(self.client.get(reverse('checklist_section_add', args=[self.checklist.id])).status_code, 405)
+
+
+class ChecklistRunViewTests(TestCase):
+    def setUp(self):
+        self.owner = make_user('owner')
+        self.checklist = make_checklist(self.owner)
+        self.run = svc.start_run(self.checklist, self.owner, 'SKBO', {})
+        self.client.force_login(self.owner)
+        self.set_language('en')
+        self.url = reverse('checklist_run_detail', args=[self.run.id])
+
+    def set_language(self, code):
+        session = self.client.session
+        session['language'] = code
+        session.save()
+
+    def payload(self, result='pass', action='save'):
+        data = {'action': action}
+        for item in self.run.items.all():
+            data[f'result_{item.id}'] = result
+            data[f'remarks_{item.id}'] = f'note {item.number}'
+        return data
+
+    def test_save_stores_results_and_remarks(self):
+        self.client.post(self.url, self.payload('fail'))
+        item = self.run.items.first()
+        self.assertEqual((item.result, item.remarks), ('fail', 'note 1.1'))
+        self.run.refresh_from_db()
+        self.assertEqual(self.run.status, 'in_progress')
+
+    def test_complete_with_pending_items_is_refused(self):
+        data = self.payload(action='complete')
+        data.pop(f'result_{self.run.items.first().id}')
+        response = self.client.post(self.url, data, follow=True)
+        self.run.refresh_from_db()
+        self.assertEqual(self.run.status, 'in_progress')
+        self.assertContains(response, 'All items need Pass, Fail or N/A')
+
+    def test_complete_then_locked_until_reopened(self):
+        self.client.post(self.url, self.payload(action='complete'))
+        self.run.refresh_from_db()
+        self.assertEqual(self.run.status, 'completed')
+        self.assertEqual(self.client.post(self.url, self.payload('fail')).status_code, 403)
+        self.assertEqual(self.run.items.first().result, 'pass')
+        self.client.post(reverse('checklist_run_reopen', args=[self.run.id]))
+        self.run.refresh_from_db()
+        self.assertEqual(self.run.status, 'in_progress')
+
+    def test_run_page_lists_in_sequence_on_detail(self):
+        svc.start_run(self.checklist, self.owner, 'Second', {})
+        html = self.client.get(reverse('checklist_detail', args=[self.checklist.id])).content.decode()
+        self.assertLess(html.index('#2 Second'), html.index('#1 SKBO'))
+
+    def test_excel_export(self):
+        import openpyxl
+        self.client.post(self.url, self.payload())
+        response = self.client.get(reverse('checklist_run_export', args=[self.run.id]))
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('spreadsheetml', response['Content-Type'])
+        ws = openpyxl.load_workbook(io.BytesIO(response.content)).active
+        cells = [c.value for row in ws.iter_rows() for c in row if c.value is not None]
+        self.assertIn('IFP', cells)
+        self.assertIn('1. Criteria', cells)
+        self.assertIn('Pass', cells)
+        self.assertIn('Item one', cells)
+
+    def test_excel_export_denied_for_stranger(self):
+        self.client.force_login(make_user('stranger'))
+        self.assertEqual(self.client.get(reverse('checklist_run_export', args=[self.run.id])).status_code, 403)
+
+    def test_spanish_ui_is_translated(self):
+        self.set_language('es')
+        html = self.client.get(reverse('checklist_list')).content.decode()
+        self.assertIn('Mis checklists', html)
+        self.assertIn('Aprobado', self.client.get(self.url).content.decode())
+
+
+class SeedChecklistTemplatesTests(TestCase):
+    def test_seed_is_idempotent(self):
+        owner = make_user('curator')
+        out = io.StringIO()
+        call_command('seed_checklist_templates', owner='curator', stdout=out)
+        call_command('seed_checklist_templates', owner='curator', stdout=out)
+        templates = Checklist.objects.filter(is_template=True)
+        self.assertEqual(templates.count(), 1)
+        self.assertEqual(ChecklistItem.objects.filter(section__checklist=templates.get()).count(), 8)
+        self.assertEqual(templates.get().owner, owner)
