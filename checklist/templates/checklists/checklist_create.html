@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load custom_i18n %}
+
+{% block title %}{% trans_tag "New checklist" %} - DragTask{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{% static 'css/checklists.css' %}?v={% now 'U' %}">
+{% endblock %}
+
+{% block content %}
+<div class="container cl-page" style="max-width: 640px;">
+  <h1 class="h3 mb-4">{% trans_tag "New checklist" %}</h1>
+  {% include 'checklists/_messages.html' %}
+  <form method="post">
+    {% csrf_token %}
+    <div class="mb-3">
+      <label class="form-label" for="{{ form.title.id_for_label }}">{% trans_tag "Title" %}</label>
+      {{ form.title }}
+      {% for e in form.title.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="{{ form.description.id_for_label }}">{% trans_tag "Description" %}</label>
+      {{ form.description }}
+    </div>
+    <p class="small text-muted">{% trans_tag "New checklists start with the header fields Procedure Name, Airport and Minima Lines. You can change them next." %}</p>
+    <button type="submit" class="btn btn-primary">{% trans_tag "Create" %}</button>
+    <a href="{% url 'checklist_list' %}" class="btn btn-outline-secondary">{% trans_tag "Cancel" %}</a>
+  </form>
+</div>
+{% endblock %}

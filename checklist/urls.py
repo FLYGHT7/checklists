@@ -1,6 +1,7 @@
 from django.urls import path
 from django.contrib.auth import views as auth_views
 from . import views
+from . import views_checklists as cl
 from django.conf import settings
 from django.conf.urls.static import static
 from django.shortcuts import redirect
@@ -91,6 +92,37 @@ urlpatterns = [
     # Nuevas rutas para gestionar formularios compartidos
     path('forms/add-shared-link/', views.gform_add_shared_link, name='gform_add_shared_link'),
     path('forms/<int:form_id>/remove-shared/', views.gform_remove_shared, name='gform_remove_shared'),
+
+
+    # Checklists (issues #21 / #22)
+    path('checklists/', cl.checklist_list, name='checklist_list'),
+    path('checklists/templates/', cl.checklist_templates, name='checklist_templates'),
+    path('checklists/create/', cl.checklist_create, name='checklist_create'),
+    path('checklists/<int:checklist_id>/', cl.checklist_detail, name='checklist_detail'),
+    path('checklists/<int:checklist_id>/edit/', cl.checklist_edit, name='checklist_edit'),
+    path('checklists/<int:checklist_id>/delete/', cl.checklist_delete, name='checklist_delete'),
+    path('checklists/<int:checklist_id>/toggle-template/', cl.checklist_toggle_template, name='checklist_toggle_template'),
+    path('checklists/<int:checklist_id>/use/', cl.checklist_use_template, name='checklist_use_template'),
+    path('checklists/<int:checklist_id>/header/add/', cl.checklist_header_add, name='checklist_header_add'),
+    path('checklists/header/<int:header_id>/edit/', cl.checklist_header_edit, name='checklist_header_edit'),
+    path('checklists/header/<int:header_id>/delete/', cl.checklist_header_delete, name='checklist_header_delete'),
+    path('checklists/header/<int:header_id>/move/<str:direction>/', cl.checklist_header_move, name='checklist_header_move'),
+    path('checklists/<int:checklist_id>/section/add/', cl.checklist_section_add, name='checklist_section_add'),
+    path('checklists/section/<int:section_id>/edit/', cl.checklist_section_edit, name='checklist_section_edit'),
+    path('checklists/section/<int:section_id>/delete/', cl.checklist_section_delete, name='checklist_section_delete'),
+    path('checklists/section/<int:section_id>/move/<str:direction>/', cl.checklist_section_move, name='checklist_section_move'),
+    path('checklists/section/<int:section_id>/item/add/', cl.checklist_item_add, name='checklist_item_add'),
+    path('checklists/item/<int:item_id>/edit/', cl.checklist_item_edit, name='checklist_item_edit'),
+    path('checklists/item/<int:item_id>/delete/', cl.checklist_item_delete, name='checklist_item_delete'),
+    path('checklists/item/<int:item_id>/move/<str:direction>/', cl.checklist_item_move, name='checklist_item_move'),
+    path('checklists/<int:checklist_id>/share/', cl.checklist_share, name='checklist_share'),
+    path('checklists/<int:checklist_id>/share/add/', cl.checklist_share_add, name='checklist_share_add'),
+    path('checklists/permission/<int:permission_id>/remove/', cl.checklist_share_remove, name='checklist_share_remove'),
+    path('checklists/<int:checklist_id>/runs/new/', cl.checklist_run_start, name='checklist_run_start'),
+    path('checklists/runs/<int:run_id>/', cl.checklist_run_detail, name='checklist_run_detail'),
+    path('checklists/runs/<int:run_id>/reopen/', cl.checklist_run_reopen, name='checklist_run_reopen'),
+    path('checklists/runs/<int:run_id>/delete/', cl.checklist_run_delete, name='checklist_run_delete'),
+    path('checklists/runs/<int:run_id>/excel/', cl.checklist_run_export, name='checklist_run_export'),
 
     # Settings
     path('settings/', views.settings_view, name='settings'),

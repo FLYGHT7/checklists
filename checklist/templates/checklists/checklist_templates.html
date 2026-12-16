@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load custom_i18n %}
+
+{% block title %}{% trans_tag "Templates" %} - DragTask{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{% static 'css/checklists.css' %}?v={% now 'U' %}">
+{% endblock %}
+
+{% block content %}
+<div class="container cl-page">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <h1 class="h3 mb-0"><i class="bi bi-collection me-2" aria-hidden="true"></i>{% trans_tag "Checklist templates" %}</h1>
+    <a href="{% url 'checklist_list' %}" class="btn btn-outline-secondary">{% trans_tag "My checklists" %}</a>
+  </div>
+  {% include 'checklists/_messages.html' %}
+
+  <form method="get" class="mb-4 d-flex gap-2">
+    <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="{% trans_tag 'Search templates' %}" aria-label="{% trans_tag 'Search templates' %}">
+    <button type="submit" class="btn btn-outline-primary">{% trans_tag "Search" %}</button>
+  </form>
+
+  {% if templates %}
+  <div class="row g-3">
+    {% for t in templates %}
+    <div class="col-md-6 col-lg-4">
+      <div class="card h-100 cl-card">
+        <div class="card-body">
+          <h3 class="h6 card-title">{{ t.title }}</h3>
+          {% if t.description %}<p class="card-text small text-muted">{{ t.description|truncatechars:120 }}</p>{% endif %}
+          <p class="small text-muted mb-0">{% trans_tag "Owner" %}: {{ t.owner.username }} · {{ t.item_count }} {% trans_tag "items" %}</p>
+        </div>
+        <div class="card-footer d-flex gap-2">
+          <a href="{% url 'checklist_detail' t.id %}" class="btn btn-sm btn-outline-secondary">{% trans_tag "Preview" %}</a>
+          <form method="post" action="{% url 'checklist_use_template' t.id %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-sm btn-primary">{% trans_tag "Use template" %}</button>
+          </form>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="text-muted">{% trans_tag "No templates found." %}</p>
+  {% endif %}
+</div>
+{% endblock %}

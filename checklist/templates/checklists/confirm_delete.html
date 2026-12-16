@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load custom_i18n %}
+
+{% block title %}{% trans_tag "Delete" %} - DragTask{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{% static 'css/checklists.css' %}?v={% now 'U' %}">
+{% endblock %}
+
+{% block content %}
+<div class="container cl-page" style="max-width: 560px;">
+  <h1 class="h4 mb-3">{% trans_tag "Delete" %}: {{ object_label }}</h1>
+  <p>{% trans_tag "This cannot be undone." %}</p>
+  <form method="post" class="d-flex gap-2">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-danger">{% trans_tag "Delete" %}</button>
+    <a href="{% url cancel_url cancel_id %}" class="btn btn-outline-secondary">{% trans_tag "Cancel" %}</a>
+  </form>
+</div>
+{% endblock %}

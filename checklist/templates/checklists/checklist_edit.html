@@ -1,0 +1,110 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load custom_i18n %}
+
+{% block title %}{% trans_tag "Edit checklist" %} - DragTask{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{% static 'css/checklists.css' %}?v={% now 'U' %}">
+{% endblock %}
+
+{% block content %}
+<div class="container cl-page">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0">{% trans_tag "Edit checklist" %}</h1>
+    <div class="d-flex flex-wrap gap-2">
+      <a href="{% url 'checklist_detail' checklist.id %}" class="btn btn-outline-secondary">{% trans_tag "View" %}</a>
+      {% if is_owner %}
+      <form method="post" action="{% url 'checklist_toggle_template' checklist.id %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-outline-info">
+          {% if checklist.is_template %}{% trans_tag "Remove from templates" %}{% else %}{% trans_tag "Publish as template" %}{% endif %}
+        </button>
+      </form>
+      <a href="{% url 'checklist_share' checklist.id %}" class="btn btn-outline-secondary">{% trans_tag "Share" %}</a>
+      <a href="{% url 'checklist_delete' checklist.id %}" class="btn btn-outline-danger">{% trans_tag "Delete" %}</a>
+      {% endif %}
+    </div>
+  </div>
+  {% include 'checklists/_messages.html' %}
+
+  <div class="card mb-4"><div class="card-body">
+    <form method="post">
+      {% csrf_token %}
+      <div class="mb-2">
+        <label class="form-label" for="{{ form.title.id_for_label }}">{% trans_tag "Title" %}</label>
+        {{ form.title }}
+        {% for e in form.title.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="{{ form.description.id_for_label }}">{% trans_tag "Description" %}</label>
+        {{ form.description }}
+      </div>
+      <button type="submit" class="btn btn-primary">{% trans_tag "Save" %}</button>
+    </form>
+  </div></div>
+
+  <div class="card mb-4">
+    <div class="card-header fw-semibold">{% trans_tag "Header fields" %}</div>
+    <div class="card-body">
+      {% for h in header_fields %}
+      <form method="post" class="cl-row mb-2">
+        {% csrf_token %}
+        <input type="text" name="label" value="{{ h.label }}" maxlength="100" class="form-control" aria-label="{% trans_tag 'Header field' %}">
+        <button type="submit" formaction="{% url 'checklist_header_edit' h.id %}" class="btn btn-outline-primary" title="{% trans_tag 'Save' %}"><i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">{% trans_tag "Save" %}</span></button>
+        <button type="submit" formaction="{% url 'checklist_header_move' h.id 'up' %}" class="btn btn-outline-secondary" title="{% trans_tag 'Move up' %}"><i class="bi bi-arrow-up" aria-hidden="true"></i><span class="visually-hidden">{% trans_tag "Move up" %}</span></button>
+        <button type="submit" formaction="{% url 'checklist_header_move' h.id 'down' %}" class="btn btn-outline-secondary" title="{% trans_tag 'Move down' %}"><i class="bi bi-arrow-down" aria-hidden="true"></i><span class="visually-hidden">{% trans_tag "Move down" %}</span></button>
+        <button type="submit" formaction="{% url 'checklist_header_delete' h.id %}" class="btn btn-outline-danger" title="{% trans_tag 'Delete' %}"><i class="bi bi-trash" aria-hidden="true"></i><span class="visually-hidden">{% trans_tag "Delete" %}</span></button>
+      </form>
+      {% endfor %}
+      <form method="post" action="{% url 'checklist_header_add' checklist.id %}" class="cl-row mt-3">
+        {% csrf_token %}
+        {{ header_form.label }}
+        <button type="submit" class="btn btn-outline-primary">{% trans_tag "Add header field" %}</button>
+      </form>
+    </div>
+  </div>
+
+  {% for s_no, section, items in sections %}
+  <div class="card mb-4">
+    <div class="card-header">
+      <form method="post" class="cl-row">
+        {% csrf_token %}
+        <span class="fw-semibold">{{ s_no }}.</span>
+        <input type="text" name="title" value="{{ section.title }}" maxlength="255" class="form-control" aria-label="{% trans_tag 'Section title' %}">
+        <button type="submit" formaction="{% url 'checklist_section_edit' section.id %}" class="btn btn-outline-primary" title="{% trans_tag 'Save' %}"><i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">{% trans_tag "Save" %}</span></button>
+        <button type="submit" formaction="{% url 'checklist_section_move' section.id 'up' %}" class="btn btn-outline-secondary" title="{% trans_tag 'Move up' %}"><i class="bi bi-arrow-up" aria-hidden="true"></i><span class="visually-hidden">{% trans_tag "Move up" %}</span></button>
+        <button type="submit" formaction="{% url 'checklist_section_move' section.id 'down' %}" class="btn btn-outline-secondary" title="{% trans_tag 'Move down' %}"><i class="bi bi-arrow-down" aria-hidden="true"></i><span class="visually-hidden">{% trans_tag "Move down" %}</span></button>
+        <button type="submit" formaction="{% url 'checklist_section_delete' section.id %}" class="btn btn-outline-danger" title="{% trans_tag 'Delete section' %}"><i class="bi bi-trash" aria-hidden="true"></i><span class="visually-hidden">{% trans_tag "Delete section" %}</span></button>
+      </form>
+    </div>
+    <div class="card-body">
+      {% for number, item in items %}
+      <form method="post" class="cl-row mb-2">
+        {% csrf_token %}
+        <span class="cl-num">{{ number }}</span>
+        <textarea name="description" rows="2" maxlength="2000" class="form-control" aria-label="{% trans_tag 'Item description' %}">{{ item.description }}</textarea>
+        <button type="submit" formaction="{% url 'checklist_item_edit' item.id %}" class="btn btn-outline-primary" title="{% trans_tag 'Save' %}"><i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">{% trans_tag "Save" %}</span></button>
+        <button type="submit" formaction="{% url 'checklist_item_move' item.id 'up' %}" class="btn btn-outline-secondary" title="{% trans_tag 'Move up' %}"><i class="bi bi-arrow-up" aria-hidden="true"></i><span class="visually-hidden">{% trans_tag "Move up" %}</span></button>
+        <button type="submit" formaction="{% url 'checklist_item_move' item.id 'down' %}" class="btn btn-outline-secondary" title="{% trans_tag 'Move down' %}"><i class="bi bi-arrow-down" aria-hidden="true"></i><span class="visually-hidden">{% trans_tag "Move down" %}</span></button>
+        <button type="submit" formaction="{% url 'checklist_item_delete' item.id %}" class="btn btn-outline-danger" title="{% trans_tag 'Delete' %}"><i class="bi bi-trash" aria-hidden="true"></i><span class="visually-hidden">{% trans_tag "Delete" %}</span></button>
+      </form>
+      {% endfor %}
+      <form method="post" action="{% url 'checklist_item_add' section.id %}" class="cl-row mt-3">
+        {% csrf_token %}
+        {{ item_form.description }}
+        <button type="submit" class="btn btn-outline-primary">{% trans_tag "Add item" %}</button>
+      </form>
+    </div>
+  </div>
+  {% endfor %}
+
+  <div class="card mb-4"><div class="card-body">
+    <form method="post" action="{% url 'checklist_section_add' checklist.id %}" class="cl-row">
+      {% csrf_token %}
+      {{ section_form.title }}
+      <button type="submit" class="btn btn-primary">{% trans_tag "Add section" %}</button>
+    </form>
+  </div></div>
+</div>
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load custom_i18n %}
+
+{% block title %}{% trans_tag "Share" %} - DragTask{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{% static 'css/checklists.css' %}?v={% now 'U' %}">
+{% endblock %}
+
+{% block content %}
+<div class="container cl-page" style="max-width: 760px;">
+  <h1 class="h3 mb-1">{% trans_tag "Share" %}: {{ checklist.title }}</h1>
+  <p><a href="{% url 'checklist_detail' checklist.id %}">&larr; {% trans_tag "Back" %}</a></p>
+  {% include 'checklists/_messages.html' %}
+
+  <form method="post" action="{% url 'checklist_share_add' checklist.id %}" class="row g-2 mb-4">
+    {% csrf_token %}
+    <div class="col-md-6">{{ share_form.user_email }}</div>
+    <div class="col-md-3">{{ share_form.permission_type }}</div>
+    <div class="col-md-3"><button type="submit" class="btn btn-primary w-100">{% trans_tag "Add" %}</button></div>
+  </form>
+  <p class="small text-muted">{% trans_tag "Editor can change the checklist and its runs. Runner can start and fill runs. Viewer can only read." %}</p>
+
+  <ul class="list-group">
+    {% for p in permissions %}
+    <li class="list-group-item d-flex justify-content-between align-items-center">
+      <span>{{ p.user.username }} <span class="badge text-bg-secondary">{{ p.get_permission_type_display }}</span></span>
+      <form method="post" action="{% url 'checklist_share_remove' p.id %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-sm btn-outline-danger">{% trans_tag "Remove" %}</button>
+      </form>
+    </li>
+    {% empty %}
+    <li class="list-group-item text-muted">{% trans_tag "Not shared with anyone." %}</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endblock %}

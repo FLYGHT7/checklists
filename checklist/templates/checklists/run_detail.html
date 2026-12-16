@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load custom_i18n %}
+
+{% block title %}#{{ run.sequence }} {{ run.name }} - DragTask{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{% static 'css/checklists.css' %}?v={% now 'U' %}">
+{% endblock %}
+
+{% block content %}
+<div class="container cl-page">
+  <p class="mb-2"><a href="{% url 'checklist_detail' checklist.id %}">&larr; {{ checklist.title }}</a></p>
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <div>
+      <h1 class="h3 mb-1">#{{ run.sequence }} {{ run.name }}</h1>
+      {% if run.status == 'completed' %}<span class="badge text-bg-success">{% trans_tag "Completed" %}</span>{% else %}<span class="badge text-bg-warning">{% trans_tag "In progress" %}</span>{% endif %}
+      <span class="badge cl-pass">{% trans_tag "Pass" %} {{ stats.pass }}</span>
+      <span class="badge cl-fail">{% trans_tag "Fail" %} {{ stats.fail }}</span>
+      <span class="badge cl-na">{% trans_tag "N/A" %} {{ stats.na }}</span>
+      <span class="badge text-bg-light border">{% trans_tag "Pending" %} {{ stats.pending }}</span>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <a href="{% url 'checklist_run_export' run.id %}" class="btn btn-outline-success"><i class="bi bi-file-earmark-excel me-1" aria-hidden="true"></i>{% trans_tag "Export Excel" %}</a>
+      {% if can_edit %}
+        {% if run.status == 'completed' %}
+        <form method="post" action="{% url 'checklist_run_reopen' run.id %}">{% csrf_token %}<button type="submit" class="btn btn-outline-secondary">{% trans_tag "Reopen" %}</button></form>
+        {% endif %}
+        <a href="{% url 'checklist_run_delete' run.id %}" class="btn btn-outline-danger">{% trans_tag "Delete" %}</a>
+      {% endif %}
+    </div>
+  </div>
+  {% include 'checklists/_messages.html' %}
+
+  <form method="post">
+    {% csrf_token %}
+    <table class="table cl-table cl-run-table">
+      <tbody>
+        {% for hv in header_values %}
+        <tr class="cl-header-row"><th colspan="2" class="text-end">{{ hv.label }}</th><td colspan="2">{{ hv.value|default:"—" }}</td></tr>
+        {% endfor %}
+      </tbody>
+            {% for group in groups %}
+      <thead>
+        <tr class="cl-section-row"><th colspan="4">{{ group.no }}. {{ group.title }}</th></tr>
+        <tr class="cl-col-head">
+          <th scope="col">Id</th>
+          <th scope="col">{% trans_tag "Description" %}</th>
+          <th scope="col">{% trans_tag "Pass, Fail or N/A" %}</th>
+          <th scope="col">{% trans_tag "Remarks" %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in group.items %}
+        <tr class="cl-result-{{ item.result|default:'pending' }}">
+          <td class="cl-num">{{ item.number }}</td>
+          <td>{{ item.description }}</td>
+          <td class="text-center">
+            {% if editable %}
+            <div class="btn-group btn-group-sm" role="group" aria-label="{{ item.number }}">
+              {% for value, label in item.RESULT_CHOICES %}
+              <input type="radio" class="btn-check" name="result_{{ item.id }}" id="r{{ item.id }}{{ value }}" value="{{ value }}" {% if item.result == value %}checked{% endif %}>
+              <label class="btn btn-outline-secondary" for="r{{ item.id }}{{ value }}">{% if value == 'pass' %}{% trans_tag "Pass" %}{% elif value == 'fail' %}{% trans_tag "Fail" %}{% else %}{% trans_tag "N/A" %}{% endif %}</label>
+              {% endfor %}
+            </div>
+            {% else %}
+              {% if item.result == 'pass' %}{% trans_tag "Pass" %}{% elif item.result == 'fail' %}{% trans_tag "Fail" %}{% elif item.result == 'na' %}{% trans_tag "N/A" %}{% else %}—{% endif %}
+            {% endif %}
+          </td>
+          <td>
+            {% if editable %}
+            <textarea name="remarks_{{ item.id }}" rows="1" maxlength="2000" class="form-control form-control-sm" aria-label="{% trans_tag 'Remarks' %} {{ item.number }}">{{ item.remarks }}</textarea>
+            {% else %}{{ item.remarks|default:"—" }}{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      {% endfor %}
+    </table>
+    {% if editable %}
+    <div class="d-flex gap-2">
+      <button type="submit" name="action" value="save" class="btn btn-primary">{% trans_tag "Save progress" %}</button>
+      <button type="submit" name="action" value="complete" class="btn btn-success">{% trans_tag "Complete run" %}</button>
+    </div>
+    {% endif %}
+  </form>
+</div>
+{% endblock %}
