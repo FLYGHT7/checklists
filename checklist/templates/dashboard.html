@@ -6,65 +6,115 @@
 {% block body_class %}dashboard-page{% endblock %}
 {% block styles %}
 <!-- Regular CSS load -->
-<link rel="stylesheet" href="{% static 'css/dashboard.css' %}?v=20" />
+<link rel="stylesheet" href="{% static 'css/dashboard.css' %}?v=22" />
 {% endblock %}
 {% block content %}
 {% with delete_confirm_message=LANGUAGE_CODE|yesno:"Are you sure you want to delete this list?,¿Estás seguro de que quieres eliminar esta lista?" %}
 <main class="dashboard-container">
-  <div class="container-fluid px-4 py-3">
+  <div class="container-fluid dashboard-shell px-3 px-sm-4 py-3">
 
-    <div class="welcome-header mb-3">
-      <div class="welcome-content">
-        <h1 class="dashboard-title">
-          <span id="dashboard-greeting"
-            data-morning="{% trans_tag 'Good morning' %}"
-            data-afternoon="{% trans_tag 'Good afternoon' %}"
-            data-evening="{% trans_tag 'Good evening' %}"
-          >{% trans_tag "Welcome" %}</span>, <span class="username-highlight">{{ user.username }}</span>
-        </h1>
-        <p class="welcome-date-line" id="dashboard-date" aria-live="polite"></p>
+    <div class="dashboard-overview">
+      <div class="welcome-header">
+        <div class="welcome-content">
+          <h1 class="dashboard-title">
+            <span id="dashboard-greeting"
+              data-morning="{% trans_tag 'Good morning' %}"
+              data-afternoon="{% trans_tag 'Good afternoon' %}"
+              data-evening="{% trans_tag 'Good evening' %}"
+            >{% trans_tag "Welcome" %}</span>, <span class="username-highlight">{{ user.username }}</span>
+          </h1>
+          <p class="welcome-date-line" id="dashboard-date" aria-live="polite"></p>
+        </div>
+      </div>
+
+      <!-- Stats mini-bar -->
+      <div class="stats-mini-bar" id="statsMiniBar">
+        <div class="stat-mini">
+          <i class="bi bi-list-check stat-mini-icon" aria-hidden="true"></i>
+          <div class="stat-mini-body">
+            <span class="stat-mini-number" id="total-todo-lists">{{ todo_lists_count }}</span>
+            <span class="stat-mini-label">{% trans_tag "Lists" %}</span>
+          </div>
+        </div>
+        <div class="stat-mini">
+          <i class="bi bi-check2-all stat-mini-icon success" aria-hidden="true"></i>
+          <div class="stat-mini-body">
+            <span class="stat-mini-number" id="total-completed-tasks">{{ completed_tasks_count }}</span>
+            <span class="stat-mini-label">{% trans_tag "Completed Tasks" %}</span>
+          </div>
+        </div>
+        <div class="stat-mini">
+          <i class="bi bi-file-earmark-text stat-mini-icon info" aria-hidden="true"></i>
+          <div class="stat-mini-body">
+            <span class="stat-mini-number" id="total-forms">{{ forms_count }}</span>
+            <span class="stat-mini-label">{% trans_tag "Forms" %}</span>
+          </div>
+        </div>
+        <div class="stat-mini">
+          <i class="bi bi-reply-fill stat-mini-icon warning" aria-hidden="true"></i>
+          <div class="stat-mini-body">
+            <span class="stat-mini-number" id="total-responses">{{ total_responses }}</span>
+            <span class="stat-mini-label">{% trans_tag "Responses" %}</span>
+          </div>
+        </div>
       </div>
     </div>
 
-    <!-- Stats mini-bar -->
-    <div class="stats-mini-bar mb-3" id="statsMiniBar">
-      <div class="stat-mini">
-        <i class="bi bi-list-check stat-mini-icon" aria-hidden="true"></i>
-        <div class="stat-mini-body">
-          <span class="stat-mini-number" id="total-todo-lists">{{ todo_lists_count }}</span>
-          <span class="stat-mini-label">{% trans_tag "Lists" %}</span>
+    <div class="dashboard-workspace">
+      <section class="recent-section-card dashboard-checklists" aria-labelledby="recent-checklists-title">
+        <div class="recent-section-header">
+          <h2 class="recent-section-title" id="recent-checklists-title">
+            <i class="bi bi-clipboard-check" aria-hidden="true"></i>
+            {% trans_tag "Recent Checklists" %}
+            <span class="section-count-badge">{{ recent_checklists|length }}</span>
+          </h2>
+          <div class="d-flex gap-2 align-items-center">
+            <a href="{% url 'checklist_create' %}" class="btn-new-item" aria-label="{% trans_tag 'New checklist' %}">
+              <i class="bi bi-plus-lg" aria-hidden="true"></i> {% trans_tag "New" %}
+            </a>
+            <a href="{% url 'checklist_list' %}" class="view-all-button" aria-label="{% trans_tag 'View all checklists' %}">
+              {% trans_tag "View all" %}
+              <i class="bi bi-arrow-right" aria-hidden="true"></i>
+            </a>
+          </div>
         </div>
-      </div>
-      <div class="stat-mini">
-        <i class="bi bi-check2-all stat-mini-icon success" aria-hidden="true"></i>
-        <div class="stat-mini-body">
-          <span class="stat-mini-number" id="total-completed-tasks">{{ completed_tasks_count }}</span>
-          <span class="stat-mini-label">{% trans_tag "Completed" %}</span>
-        </div>
-      </div>
-      <div class="stat-mini">
-        <i class="bi bi-file-earmark-text stat-mini-icon info" aria-hidden="true"></i>
-        <div class="stat-mini-body">
-          <span class="stat-mini-number" id="total-forms">{{ forms_count }}</span>
-          <span class="stat-mini-label">{% trans_tag "Forms" %}</span>
-        </div>
-      </div>
-      <div class="stat-mini">
-        <i class="bi bi-reply-fill stat-mini-icon warning" aria-hidden="true"></i>
-        <div class="stat-mini-body">
-          <span class="stat-mini-number" id="total-responses">{{ total_responses }}</span>
-          <span class="stat-mini-label">{% trans_tag "Responses" %}</span>
-        </div>
-      </div>
-    </div>
 
-    <!-- Secciones Recientes -->
-    <div class="row g-3 dashboard-sections">
-      <!-- Todo Lists Recientes -->
-      <div class="col-lg-6 col-xxl-4">
-        <div class="recent-section-card">
-          <div class="recent-section-header flex-wrap row-gap-2">
-            <h2 class="recent-section-title">
+        <div class="recent-section-content">
+          {% if recent_checklists %}
+          <div class="scrollable-cards-container" id="checklistsContainer">
+            {% for checklist in recent_checklists %}
+            <div class="modern-card">
+              <div class="modern-card-left">
+                <div class="modern-card-icon">
+                  <i class="bi bi-clipboard-check" aria-hidden="true"></i>
+                </div>
+              </div>
+              <div class="modern-card-content">
+                <div class="modern-card-header">
+                  <h3 class="modern-card-title text-break">
+                    <a href="{% url 'checklist_detail' checklist_id=checklist.pk %}">{{ checklist.title }}</a>
+                  </h3>
+                  <time class="modern-card-date" datetime="{{ checklist.updated_at|date:'c' }}">
+                    <i class="bi bi-calendar3" aria-hidden="true"></i> {{ checklist.updated_at|date:"d/m/Y" }}
+                  </time>
+                </div>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+          {% else %}
+          <div class="empty-state">
+            <i class="bi bi-clipboard-check" aria-hidden="true"></i>
+            <p>{% trans_tag "No recent checklists." %}</p>
+          </div>
+          {% endif %}
+        </div>
+      </section>
+      <div class="dashboard-sidebar">
+        <!-- Todo Lists Recientes -->
+        <section class="recent-section-card" aria-labelledby="recent-lists-title">
+          <div class="recent-section-header">
+            <h2 class="recent-section-title" id="recent-lists-title">
               <i class="bi bi-list-check" aria-hidden="true"></i>
               {% trans_tag "Recent Todo Lists" %}
               <span class="section-count-badge">{{ recent_todo_lists|length }}</span>
@@ -155,7 +205,7 @@
                       </div>
                     </div>
                     {% widthratio todo_list.done_count todo_list.total_tasks 100 as completion_percent %}
-                    <div class="list-progress-wrapper" aria-label="Progress">
+                    <div class="list-progress-wrapper">
                       <div class="list-progress-meta">
                         <span>{% trans_tag "Progress" %}</span>
                         <strong>{{ completion_percent|default:0 }}%</strong>
@@ -163,6 +213,7 @@
                       <div
                         class="progress list-progress"
                         role="progressbar"
+                        aria-label="{% trans_tag 'Progress' %}"
                         aria-valuemin="0"
                         aria-valuemax="100"
                         aria-valuenow="{{ completion_percent|default:0 }}"
@@ -187,14 +238,12 @@
             </div>
             {% endif %}
           </div>
-        </div>
-      </div>
+        </section>
 
-      <!-- Formularios Recientes -->
-      <div class="col-lg-6 col-xxl-4">
-        <div class="recent-section-card">
-          <div class="recent-section-header flex-wrap row-gap-2">
-            <h2 class="recent-section-title">
+        <!-- Formularios Recientes -->
+        <section class="recent-section-card" aria-labelledby="recent-forms-title">
+          <div class="recent-section-header">
+            <h2 class="recent-section-title" id="recent-forms-title">
               <i class="bi bi-file-earmark-text" aria-hidden="true"></i>
               {% trans_tag "Recent Forms" %}
               <span class="section-count-badge">{{ forms|length }}</span>
@@ -289,102 +338,18 @@
             </div>
             {% endif %}
           </div>
-        </div>
-      </div>
-
-      <div class="col-12 col-xxl-4">
-        <section class="recent-section-card" aria-labelledby="recent-checklists-title">
-          <div class="recent-section-header flex-wrap row-gap-2">
-            <h2 class="recent-section-title" id="recent-checklists-title">
-              <i class="bi bi-clipboard-check" aria-hidden="true"></i>
-              {% trans_tag "Recent Checklists" %}
-              <span class="section-count-badge">{{ recent_checklists|length }}</span>
-            </h2>
-            <div class="d-flex gap-2 align-items-center">
-              <a href="{% url 'checklist_create' %}" class="btn-new-item" aria-label="{% trans_tag 'New checklist' %}">
-                <i class="bi bi-plus-lg" aria-hidden="true"></i> {% trans_tag "New" %}
-              </a>
-              <a href="{% url 'checklist_list' %}" class="view-all-button" aria-label="{% trans_tag 'View all checklists' %}">
-                {% trans_tag "View all" %}
-                <i class="bi bi-arrow-right" aria-hidden="true"></i>
-              </a>
-            </div>
-          </div>
-
-          <div class="recent-section-content">
-            {% if recent_checklists %}
-            <div class="scrollable-cards-container" id="checklistsContainer">
-              {% for checklist in recent_checklists %}
-              <div class="modern-card">
-                <div class="modern-card-left">
-                  <div class="modern-card-icon">
-                    <i class="bi bi-clipboard-check" aria-hidden="true"></i>
-                  </div>
-                </div>
-                <div class="modern-card-content">
-                  <div class="modern-card-header">
-                    <h3 class="modern-card-title text-break">
-                      <a href="{% url 'checklist_detail' checklist_id=checklist.pk %}">{{ checklist.title }}</a>
-                    </h3>
-                    <time class="modern-card-date" datetime="{{ checklist.updated_at|date:'c' }}">
-                      <i class="bi bi-calendar3" aria-hidden="true"></i> {{ checklist.updated_at|date:"d/m/Y" }}
-                    </time>
-                  </div>
-                </div>
-              </div>
-              {% endfor %}
-            </div>
-            {% else %}
-            <div class="empty-state">
-              <i class="bi bi-clipboard-check" aria-hidden="true"></i>
-              <p>{% trans_tag "No recent checklists." %}</p>
-            </div>
-            {% endif %}
-          </div>
         </section>
       </div>
-    </div><!-- /row recientes -->
+    </div>
   </div><!-- /container-fluid -->
 </main><!-- /dashboard-container -->
 {% endwith %}
 {% endblock %}
+{% block footer %}
+<footer class="dashboard-footer">
+  <span>&copy; {% now "Y" %} DragTask</span>
+</footer>
+{% endblock %}
 {% block scripts %}
-<script src="{% static 'js/dashboard.js' %}"></script>
-<!-- Stat count-up animation -->
-<script nonce="{{ request.csp_nonce }}">
-(function () {
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-
-  function countUp(el) {
-    var target = parseInt(el.textContent.trim(), 10);
-    if (!isFinite(target) || target === 0) return;
-    var duration = 1600;
-    var start = performance.now();
-    function step(now) {
-      var elapsed = now - start;
-      var progress = Math.min(elapsed / duration, 1);
-      // ease out quart — slow, smooth deceleration
-      var eased = 1 - Math.pow(1 - progress, 4);
-      el.textContent = Math.round(eased * target);
-      if (progress < 1) requestAnimationFrame(step);
-      else el.textContent = target;
-    }
-    el.textContent = '0';
-    requestAnimationFrame(step);
-  }
-
-  var observer = new IntersectionObserver(function (entries) {
-    entries.forEach(function (e) {
-      if (e.isIntersecting) {
-        countUp(e.target);
-        observer.unobserve(e.target);
-      }
-    });
-  }, { threshold: 0.3 });
-
-  document.querySelectorAll('.stat-mini-number').forEach(function (el) {
-    observer.observe(el);
-  });
-}());
-</script>
+<script src="{% static 'js/dashboard.js' %}?v=3"></script>
 {% endblock %}
