@@ -47,6 +47,7 @@ build/
 .agent/
 .agents/
 .claude/
+.impeccable
 .cursor/
 skills-lock.json
 .augment/
