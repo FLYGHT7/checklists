@@ -14,7 +14,7 @@ from .forms import GQuestionForm
 from . import checklist_services as svc
 from .models import (
     BankQuestion, Checklist, ChecklistItem, ChecklistPermission, ChecklistRun, ChecklistSection,
-    FormPermission, FormShareLink, GAnswer, GForm, GQuestion, GResponse,
+    FormPermission, FormShareLink, GAnswer, GForm, GQuestion, GResponse, TodoList,
 )
 
 
@@ -562,3 +562,52 @@ class SeedChecklistTemplatesTests(TestCase):
         self.assertEqual(templates.count(), 1)
         self.assertEqual(ChecklistItem.objects.filter(section__checklist=templates.get()).count(), 8)
         self.assertEqual(templates.get().owner, owner)
+
+
+class RenameTodoListTests(TestCase):
+    """Issue #28: a ToDo list can be renamed by its owner only."""
+
+    def setUp(self):
+        self.owner = make_user('listowner')
+        self.todo_list = TodoList.objects.create(name='Monday', user=self.owner)
+        self.url = reverse('rename_todo_list', args=[self.todo_list.id])
+
+    def test_get_renders_form_with_current_name(self):
+        self.client.force_login(self.owner)
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'value="Monday"')
+
+    def test_owner_can_rename(self):
+        self.client.force_login(self.owner)
+        response = self.client.post(self.url, {'name': '  Tuesday  '})
+        self.assertRedirects(response, reverse('view_todo_list', args=[self.todo_list.id]))
+        self.todo_list.refresh_from_db()
+        self.assertEqual(self.todo_list.name, 'Tuesday')
+
+    def test_blank_name_is_rejected(self):
+        self.client.force_login(self.owner)
+        response = self.client.post(self.url, {'name': '   '})
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.context['form'].errors)
+        self.todo_list.refresh_from_db()
+        self.assertEqual(self.todo_list.name, 'Monday')
+
+    def test_other_user_gets_404(self):
+        self.client.force_login(make_user('intruder'))
+        self.assertEqual(self.client.get(self.url).status_code, 404)
+        self.assertEqual(self.client.post(self.url, {'name': 'Hacked'}).status_code, 404)
+        self.todo_list.refresh_from_db()
+        self.assertEqual(self.todo_list.name, 'Monday')
+
+    def test_anonymous_is_redirected_to_login(self):
+        response = self.client.post(self.url, {'name': 'Anon'})
+        self.assertEqual(response.status_code, 302)
+        self.assertIn(reverse('login'), response['Location'])
+        self.todo_list.refresh_from_db()
+        self.assertEqual(self.todo_list.name, 'Monday')
+
+    def test_rename_links_are_shown(self):
+        self.client.force_login(self.owner)
+        self.assertContains(self.client.get(reverse('view_todo_list', args=[self.todo_list.id])), self.url)
+        self.assertContains(self.client.get(reverse('todo_lists')), self.url)

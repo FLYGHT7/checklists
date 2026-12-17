@@ -981,6 +981,9 @@ TRANSLATIONS_ES = {
     "You don't have permission to view this run": "No tienes permiso para ver esta ejecución",
     "You have no checklists yet. Create one or start from a template.": "Aún no tienes checklists. Crea uno o empieza desde una plantilla.",
     "items": "ítems",
+    # Todo list rename (issue #28)
+    "Rename list": "Renombrar lista",
+    "Rename": "Renombrar",
 }
 
 def translate(text, language):

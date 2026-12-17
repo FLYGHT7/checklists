@@ -266,6 +266,14 @@
   border-color: rgba(248, 113, 113, 0.25);
 }
 
+/* Rename button reuses the delete button shape with a neutral/primary hover */
+.list-card-rename-btn:hover,
+[data-bs-theme="dark"] .list-card-rename-btn:hover {
+  color: var(--primary);
+  background: rgba(99, 102, 241, 0.09);
+  border-color: rgba(99, 102, 241, 0.2);
+}
+
 /* Empty state */
 .empty-state {
   text-align: center;
