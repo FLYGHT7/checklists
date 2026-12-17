@@ -562,3 +562,30 @@ class SeedChecklistTemplatesTests(TestCase):
         self.assertEqual(templates.count(), 1)
         self.assertEqual(ChecklistItem.objects.filter(section__checklist=templates.get()).count(), 8)
         self.assertEqual(templates.get().owner, owner)
+
+
+class AuditQuestionWordingTests(TestCase):
+    """Issue #29: the checklist editor says "Add Audit Question" instead of "Add item"."""
+
+    def setUp(self):
+        owner = make_user('wording')
+        checklist = make_checklist(owner)
+        self.url = reverse('checklist_edit', args=[checklist.id])
+        self.client.force_login(owner)
+
+    def _editor(self, lang):
+        session = self.client.session
+        session['language'] = lang
+        session.save()
+        return self.client.get(self.url)
+
+    def test_english_wording(self):
+        response = self._editor('en')
+        self.assertContains(response, 'Add Audit Question')
+        self.assertContains(response, 'placeholder="Audit question"')
+        self.assertNotContains(response, 'Add item')
+
+    def test_spanish_wording(self):
+        response = self._editor('es')
+        self.assertContains(response, 'Agregar pregunta de auditoría')
+        self.assertContains(response, 'placeholder="Pregunta de auditoría"')

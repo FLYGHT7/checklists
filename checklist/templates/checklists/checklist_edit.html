@@ -83,7 +83,7 @@
       <form method="post" class="cl-row mb-2">
         {% csrf_token %}
         <span class="cl-num">{{ number }}</span>
-        <textarea name="description" rows="2" maxlength="2000" class="form-control" aria-label="{% trans_tag 'Item description' %}">{{ item.description }}</textarea>
+        <textarea name="description" rows="2" maxlength="2000" class="form-control" aria-label="{% trans_tag 'Audit question' %}">{{ item.description }}</textarea>
         <button type="submit" formaction="{% url 'checklist_item_edit' item.id %}" class="btn btn-outline-primary" title="{% trans_tag 'Save' %}"><i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">{% trans_tag "Save" %}</span></button>
         <button type="submit" formaction="{% url 'checklist_item_move' item.id 'up' %}" class="btn btn-outline-secondary" title="{% trans_tag 'Move up' %}"><i class="bi bi-arrow-up" aria-hidden="true"></i><span class="visually-hidden">{% trans_tag "Move up" %}</span></button>
         <button type="submit" formaction="{% url 'checklist_item_move' item.id 'down' %}" class="btn btn-outline-secondary" title="{% trans_tag 'Move down' %}"><i class="bi bi-arrow-down" aria-hidden="true"></i><span class="visually-hidden">{% trans_tag "Move down" %}</span></button>
@@ -93,7 +93,7 @@
       <form method="post" action="{% url 'checklist_item_add' section.id %}" class="cl-row mt-3">
         {% csrf_token %}
         {{ item_form.description }}
-        <button type="submit" class="btn btn-outline-primary">{% trans_tag "Add item" %}</button>
+        <button type="submit" class="btn btn-outline-primary">{% trans_tag "Add Audit Question" %}</button>
       </form>
     </div>
   </div>

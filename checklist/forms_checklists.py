@@ -40,7 +40,7 @@ class ItemForm(forms.Form):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields['description'].widget.attrs['placeholder'] = translate('Item description', _lang())
+        self.fields['description'].widget.attrs['placeholder'] = translate('Audit question', _lang())
 
 
 class HeaderFieldForm(forms.Form):
