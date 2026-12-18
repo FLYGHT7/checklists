@@ -30,7 +30,7 @@ from .translation import translate
 from .models import (
     TodoList, Task, GForm, GQuestion, GOption, GResponse, GAnswer, GSelectedOption,
     BankQuestion, BankOption, FormPermission, FormShareLink,
-    EmailVerification, UserProfile, EmailChangeRequest
+    EmailVerification, UserProfile, EmailChangeRequest, Checklist, ChecklistPermission,
 )
 from .forms import (
     UserRegistrationForm, TodoListForm, TaskForm, GFormForm, GQuestionForm, GOptionForm, 
@@ -101,6 +101,16 @@ def dashboard(request):
         ) \
         .order_by('-updated_at')[:20]
     
+    shared_checklist_ids = ChecklistPermission.objects.filter(
+        user=request.user,
+    ).values('checklist_id')
+    recent_checklists = (
+        Checklist.objects.filter(
+            Q(owner=request.user) | Q(pk__in=shared_checklist_ids)
+        )
+        .order_by('-updated_at', '-pk')[:20]
+    )
+
     # Calcular estadísticas generales de manera eficiente
     todo_lists_count = TodoList.objects.filter(user=request.user).count()
     
@@ -119,6 +129,7 @@ def dashboard(request):
     return render(request, 'dashboard.html', {
         'recent_todo_lists': recent_todo_lists,
         'forms': forms,
+        'recent_checklists': recent_checklists,
         'todo_lists_count': todo_lists_count,
         'completed_tasks_count': completed_tasks_count,
         'forms_count': forms_count,
@@ -449,6 +460,21 @@ def delete_todo_list(request, list_id):
         return redirect('todo_lists')
     
     return render(request, 'delete_todo_list.html', {'todo_list': todo_list})
+
+@login_required
+def rename_todo_list(request, list_id):
+    """Renombra una lista de tareas (solo el propietario)"""
+    todo_list = get_object_or_404(TodoList, id=list_id, user=request.user)
+
+    if request.method == 'POST':
+        form = TodoListForm(request.POST, instance=todo_list)
+        if form.is_valid():
+            form.save()
+            return redirect('view_todo_list', list_id=todo_list.id)
+    else:
+        form = TodoListForm(instance=todo_list)
+
+    return render(request, 'rename_todo_list.html', {'form': form, 'todo_list': todo_list})
 
 @login_required
 @require_POST

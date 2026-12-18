@@ -132,6 +132,9 @@
             <a href="{% url 'view_todo_list' list.id %}" class="btn btn-primary btn-sm w-100">
               <i class="bi bi-arrow-right-circle me-2"></i>{% trans_tag "View" %}
             </a>
+            <a href="{% url 'rename_todo_list' list.id %}" class="list-card-delete-btn list-card-rename-btn" title="{% trans_tag 'Rename' %}" aria-label="{% trans_tag 'Rename list' %}">
+              <i class="bi bi-pencil"></i>
+            </a>
             <a href="{% url 'delete_todo_list' list.id %}" class="list-card-delete-btn" title="{% trans_tag 'Delete' %}" aria-label="{% trans_tag 'Delete list' %}">
               <i class="bi bi-trash3"></i>
             </a>
