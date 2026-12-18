@@ -37,6 +37,9 @@
           </div>
         </div>
         <div class="list-page-actions">
+          <a href="{% url 'rename_todo_list' todo_list.id %}" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-pencil me-1"></i>{% trans_tag "Rename" %}
+          </a>
           <a href="{% url 'add_task' todo_list.id %}" class="btn btn-primary btn-sm">
             <i class="bi bi-plus-lg me-1"></i>{% trans_tag "Add Task" %}
           </a>

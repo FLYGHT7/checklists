@@ -462,6 +462,21 @@ def delete_todo_list(request, list_id):
     return render(request, 'delete_todo_list.html', {'todo_list': todo_list})
 
 @login_required
+def rename_todo_list(request, list_id):
+    """Renombra una lista de tareas (solo el propietario)"""
+    todo_list = get_object_or_404(TodoList, id=list_id, user=request.user)
+
+    if request.method == 'POST':
+        form = TodoListForm(request.POST, instance=todo_list)
+        if form.is_valid():
+            form.save()
+            return redirect('view_todo_list', list_id=todo_list.id)
+    else:
+        form = TodoListForm(instance=todo_list)
+
+    return render(request, 'rename_todo_list.html', {'form': form, 'todo_list': todo_list})
+
+@login_required
 @require_POST
 def update_task_status(request, task_id):
     """API para actualizar el estado de una tarea"""

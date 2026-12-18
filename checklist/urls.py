@@ -33,6 +33,7 @@ urlpatterns = [
     path('lists/create/', views.create_todo_list, name='create_todo_list'),
     path('lists/<int:list_id>/', views.view_todo_list, name='view_todo_list'),
     path('lists/<int:list_id>/delete/', views.delete_todo_list, name='delete_todo_list'),
+    path('lists/<int:list_id>/rename/', views.rename_todo_list, name='rename_todo_list'),
     
     # Tasks
     path('lists/<int:list_id>/add-task/', views.add_task, name='add_task'),
