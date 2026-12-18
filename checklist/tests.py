@@ -562,3 +562,48 @@ class SeedChecklistTemplatesTests(TestCase):
         self.assertEqual(templates.count(), 1)
         self.assertEqual(ChecklistItem.objects.filter(section__checklist=templates.get()).count(), 8)
         self.assertEqual(templates.get().owner, owner)
+
+
+class GFormViewTests(TestCase):
+    def setUp(self):
+        self.owner = make_user('formowner')
+        self.client.force_login(self.owner)
+        self.form = GForm.objects.create(
+            user=self.owner, title='ICAO Annex 4', description='x', is_published=False,
+        )
+        self.url = reverse('gform_view', args=[self.form.id])
+
+    def test_empty_draft_renders_for_owner(self):
+        self.assertEqual(self.client.get(self.url).status_code, 200)
+
+    def test_every_question_type_renders_its_input(self):
+        from .models import GOption
+        q = {}
+        for pos, (qtype, _label) in enumerate(GQuestion.QUESTION_TYPES):
+            q[qtype] = GQuestion.objects.create(
+                form=self.form, text=f'Q {qtype}', question_type=qtype, position=pos,
+            )
+        for qtype in ('multiple_choice', 'checkbox', 'dropdown'):
+            GOption.objects.create(question=q[qtype], text=f'{qtype} option', position=0)
+        html = self.client.get(self.url).content.decode()
+        self.assertIn(f'type="radio" name="question_{q["multiple_choice"].id}"', html)
+        self.assertIn(f'type="checkbox" name="question_{q["checkbox"].id}"', html)
+        self.assertIn(f'<select class="form-select" id="question_{q["dropdown"].id}"', html)
+        for i in range(1, 6):
+            self.assertIn(f'id="scale_{q["linear_scale"].id}_{i}"', html)
+        self.assertIn(f'type="date" class="form-control" id="question_{q["date"].id}"', html)
+        self.assertIn(f'type="time" class="form-control" id="question_{q["time"].id}"', html)
+        self.assertIn(f'id="pf_pass_{q["pass_fail"].id}"', html)
+
+
+class TemplateSyntaxTests(TestCase):
+    def test_all_app_templates_compile(self):
+        from pathlib import Path
+
+        from django.template.loader import get_template
+        root = Path(__file__).resolve().parent / 'templates'
+        names = sorted(p.relative_to(root).as_posix() for p in root.rglob('*.html'))
+        self.assertGreater(len(names), 40)
+        for name in names:
+            with self.subTest(template=name):
+                get_template(name)
