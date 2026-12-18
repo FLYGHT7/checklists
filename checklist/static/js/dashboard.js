@@ -26,6 +26,8 @@ class DashboardManager {
     this.updateInterval = null;
     this.isPageVisible = true;
     this.isInitialized = false;
+    this.completedOutsideRecentLists = null;
+    this.isUpdatingStats = false;
   }
 
   /**
@@ -93,7 +95,7 @@ class DashboardManager {
     this.setupScrollIndicators();
     this.syncAllProgressBars();
 
-    // Mostrar skeleton en barras de progreso y stat de Completed antes del fetch
+    // Mostrar skeleton en las barras de progreso antes del fetch
     this.showSkeletons();
 
     // Configurar intervalo de actualización
@@ -104,16 +106,9 @@ class DashboardManager {
   }
 
   /**
-   * Añade skeleton-shimmer a los elementos que se actualizan vía fetch
+   * Añade skeleton-shimmer a las barras de progreso que se actualizan vía fetch
    */
   showSkeletons() {
-    // Stat number: solo el de Completed se recalcula via JS
-    const completedEl = document.querySelector(
-      this.config.selectors.totalCompleted,
-    );
-    if (completedEl) completedEl.classList.add("skeleton-shimmer");
-
-    // Progress bars: todas se recalculan via fetch
     document
       .querySelectorAll(this.config.selectors.listProgressBar)
       .forEach((bar) => bar.classList.add("skeleton-shimmer"));
@@ -141,7 +136,7 @@ class DashboardManager {
   setCurrentDate() {
     const el = document.getElementById("dashboard-date");
     if (!el) return;
-    el.textContent = new Date().toLocaleDateString(undefined, {
+    el.textContent = new Date().toLocaleDateString(document.documentElement.lang || undefined, {
       weekday: "long",
       year: "numeric",
       month: "long",
@@ -150,11 +145,10 @@ class DashboardManager {
   }
 
   /**
-   * Configura y actualiza los indicadores de scroll horizontal
+   * Configura y actualiza los indicadores de scroll vertical
    */
   setupScrollIndicators() {
     const updateContainer = (container) => {
-      if (!container) return;
       const content = container.closest(".recent-section-content");
       if (!content) return;
 
@@ -167,9 +161,12 @@ class DashboardManager {
       content.classList.toggle("at-bottom", !hasOverflow || atBottom);
     };
 
-    ["todoListsContainer", "formsContainer"].forEach((containerId) => {
-      const container = document.getElementById(containerId);
-      if (!container || container.dataset.scrollBound === "true") return;
+    const containers = document.querySelectorAll(
+      ".dashboard-container .scrollable-cards-container",
+    );
+
+    containers.forEach((container) => {
+      if (container.dataset.scrollBound === "true") return;
 
       container.dataset.scrollBound = "true";
 
@@ -185,11 +182,7 @@ class DashboardManager {
     // Re-check on resize (layout shifts can change overflow)
     window.addEventListener(
       "resize",
-      () => {
-        ["todoListsContainer", "formsContainer"].forEach((id) => {
-          updateContainer(document.getElementById(id));
-        });
-      },
+      () => containers.forEach(updateContainer),
       { passive: true },
     );
   }
@@ -219,51 +212,31 @@ class DashboardManager {
       this.config.selectors.todoLists,
     );
 
-    // Si no hay listas en el dashboard, no hacer nada
-    if (todoLists.length === 0) {
-      return;
+    const totalCompletedElement = document.querySelector(this.config.selectors.totalCompleted);
+    if (todoLists.length === 0 || this.isUpdatingStats) return;
+
+    if (this.completedOutsideRecentLists === null) {
+      const serverTotal = Number(totalCompletedElement?.textContent) || 0;
+      const recentTotal = Array.from(todoLists).reduce(
+        (total, list) => total + this.getStatsFromDOM(list), 0,
+      );
+      this.completedOutsideRecentLists = Math.max(0, serverTotal - recentTotal);
     }
 
-    let totalCompletedTasks = 0;
-    const updatePromises = [];
-
-    // Preparar actualizaciones para cada lista visible primero
-    todoLists.forEach((list) => {
-      const listId = list.getAttribute("data-list-id");
-      if (!listId) return;
-
-      // Verificar si la lista está en el viewport
-      const isVisible = this.isElementInViewport(list);
-
-      const promise = this.updateListStats(list, listId, isVisible)
-        .then((doneCount) => {
-          totalCompletedTasks += doneCount;
-        })
-        .catch((error) => {
-          console.error(`Error al actualizar lista ${listId}:`, error);
-        });
-
-      updatePromises.push(promise);
-    });
-
-    // Esperar a que todas las actualizaciones terminen
+    this.isUpdatingStats = true;
     try {
-      await Promise.allSettled(updatePromises);
-
-      // Actualizar el contador global de tareas completadas
-      const totalCompletedElement = document.querySelector(
-        this.config.selectors.totalCompleted,
-      );
+      const counts = await Promise.all(Array.from(todoLists, (list) =>
+        this.updateListStats(list, list.dataset.listId, this.isElementInViewport(list)),
+      ));
       if (totalCompletedElement) {
-        totalCompletedElement.textContent = totalCompletedTasks;
-        totalCompletedElement.classList.remove("skeleton-shimmer");
+        totalCompletedElement.textContent = counts.reduce(
+          (total, count) => total + count, this.completedOutsideRecentLists,
+        );
       }
     } catch (error) {
       console.error("Error al actualizar estadísticas:", error);
-      // Quitar skeletons aunque falle el fetch
-      document
-        .querySelectorAll(".skeleton-shimmer")
-        .forEach((el) => el.classList.remove("skeleton-shimmer"));
+    } finally {
+      this.isUpdatingStats = false;
     }
   }
 
@@ -328,6 +301,8 @@ class DashboardManager {
 
       // Como fallback, obtener datos del DOM
       return this.getStatsFromDOM(listElement);
+    } finally {
+      listElement.querySelector(this.config.selectors.listProgressBar)?.classList.remove("skeleton-shimmer");
     }
   }
 
@@ -350,12 +325,6 @@ class DashboardManager {
     if (totalElement) totalElement.textContent = stats.total;
     if (todoElement) todoElement.textContent = stats.todo;
     if (doneElement) doneElement.textContent = stats.done;
-
-    // Quitar skeleton de la barra de progreso de esta card
-    const progressBar = listElement.querySelector(
-      this.config.selectors.listProgressBar,
-    );
-    if (progressBar) progressBar.classList.remove("skeleton-shimmer");
 
     this.updateListProgress(listElement, stats);
   }
