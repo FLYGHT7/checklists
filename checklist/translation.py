@@ -915,7 +915,7 @@ TRANSLATIONS_ES = {
     # Checklists module (issues #21 / #22)
     "Add at least one item before starting a run": "Agrega al menos un ítem antes de iniciar una ejecución",
     "Add header field": "Agregar campo de cabecera",
-    "Add item": "Agregar ítem",
+    "Add Audit Question": "Agregar pregunta de auditoría",
     "Add section": "Agregar sección",
     "All items need Pass, Fail or N/A before completing": "Todos los ítems necesitan Aprobado, Reprobado o N/A antes de completar",
     "Checklist created": "Checklist creado",
@@ -934,7 +934,7 @@ TRANSLATIONS_ES = {
     "Header field": "Campo de cabecera",
     "Header fields": "Campos de cabecera",
     "In progress": "En progreso",
-    "Item description": "Descripción del ítem",
+    "Audit question": "Pregunta de auditoría",
     "Make my own copy": "Hacer mi propia copia",
     "Move down": "Mover abajo",
     "Move up": "Mover arriba",
