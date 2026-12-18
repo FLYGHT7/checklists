@@ -30,7 +30,7 @@ from .translation import translate
 from .models import (
     TodoList, Task, GForm, GQuestion, GOption, GResponse, GAnswer, GSelectedOption,
     BankQuestion, BankOption, FormPermission, FormShareLink,
-    EmailVerification, UserProfile, EmailChangeRequest
+    EmailVerification, UserProfile, EmailChangeRequest, Checklist, ChecklistPermission,
 )
 from .forms import (
     UserRegistrationForm, TodoListForm, TaskForm, GFormForm, GQuestionForm, GOptionForm, 
@@ -101,6 +101,16 @@ def dashboard(request):
         ) \
         .order_by('-updated_at')[:20]
     
+    shared_checklist_ids = ChecklistPermission.objects.filter(
+        user=request.user,
+    ).values('checklist_id')
+    recent_checklists = (
+        Checklist.objects.filter(
+            Q(owner=request.user) | Q(pk__in=shared_checklist_ids)
+        )
+        .order_by('-updated_at', '-pk')[:20]
+    )
+
     # Calcular estadísticas generales de manera eficiente
     todo_lists_count = TodoList.objects.filter(user=request.user).count()
     
@@ -119,6 +129,7 @@ def dashboard(request):
     return render(request, 'dashboard.html', {
         'recent_todo_lists': recent_todo_lists,
         'forms': forms,
+        'recent_checklists': recent_checklists,
         'todo_lists_count': todo_lists_count,
         'completed_tasks_count': completed_tasks_count,
         'forms_count': forms_count,
