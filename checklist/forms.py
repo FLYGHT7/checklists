@@ -1,6 +1,9 @@
+from datetime import timedelta
+
 from django import forms
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.models import User
+from django.utils import timezone
 from django.utils.translation import get_language
 from .models import TodoList, Task, GForm, GQuestion, GOption, FormPermission, FormShareLink
 from .translation import translate
@@ -274,6 +277,11 @@ class FormPermissionForm(forms.Form):
         self.fields['user_email'].label = translate('User email', lang)
         self.fields['user_email'].widget.attrs['placeholder'] = translate('user@example.com', lang)
         self.fields['permission_type'].label = translate('Permission type', lang)
+        for name in ('user_email', 'permission_type'):
+            self.fields[name].widget.attrs['aria-label'] = self.fields[name].label
+        self.fields['permission_type'].choices = [
+            (value, translate(label, lang)) for value, label in FormPermission.PERMISSION_CHOICES
+        ]
 
 class FormShareLinkForm(forms.Form):
     """Formulario para crear enlaces de compartir"""
@@ -301,9 +309,17 @@ class FormShareLinkForm(forms.Form):
         lang = get_language() or 'es'
         self.fields['permission_type'].label = translate('Permission type', lang)
         self.fields['expires_in'].label = translate('Link expiration', lang)
+        for field in self.fields.values():
+            field.widget.attrs['aria-label'] = field.label
         self.fields['expires_in'].choices = [
             ('never', translate('Never expires', lang)),
             ('1d', translate('1 day', lang)),
             ('7d', translate('7 days', lang)),
             ('30d', translate('30 days', lang)),
         ]
+
+    def expires_at(self):
+        expires_in = self.cleaned_data['expires_in']
+        if expires_in == 'never':
+            return None
+        return timezone.now() + timedelta(days=int(expires_in.removesuffix('d')))

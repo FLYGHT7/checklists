@@ -2174,15 +2174,9 @@ def gform_create_share_link(request, form_id):
         # Crear el enlace de compartir
         share_link = FormShareLink(
             form=gform,
-            permission_type=form.cleaned_data['permission_type']
+            permission_type=form.cleaned_data['permission_type'],
+            expires_at=form.expires_at(),
         )
-        
-        # Configurar la fecha de expiración si se seleccionó
-        expires_in = form.cleaned_data['expires_in']
-        if expires_in != 'never':
-            days = int(expires_in.replace('d', ''))
-            share_link.expires_at = timezone.now() + timedelta(days=days)
-        
         share_link.save()
         
         messages.success(request, _t(request, "Share link created successfully"))

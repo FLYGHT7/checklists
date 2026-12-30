@@ -246,6 +246,72 @@ class FormShareAccessTests(TestCase):
                 self.assertNotContains(response, '<header')
                 self.assertNotContains(response, 'fs-back-link')
 
+    def test_share_page_offers_email_and_links(self):
+        self.client.force_login(self.owner)
+        response = self.client.get(reverse('gform_share_form', args=[self.form.id]))
+        self.assertContains(response, 'name="user_email"')
+        self.assertContains(response, 'name="expires_in"')
+
+
+class ChecklistShareLinkTests(TestCase):
+    """Issue #64."""
+
+    def setUp(self):
+        self.owner, self.guest = make_user('owner'), make_user('guest')
+        self.checklist = make_checklist(self.owner)
+
+    def link(self, role, **extra):
+        return self.checklist.share_links.create(permission_type=role, **extra)
+
+    def url(self, link):
+        return reverse('checklist_shared_link', args=[link.token])
+
+    def test_owner_creates_and_deletes_a_link(self):
+        self.client.force_login(self.owner)
+        self.client.post(reverse('checklist_link_add', args=[self.checklist.id]),
+                         {'permission_type': 'runner', 'expires_in': '7d'})
+        link = self.checklist.share_links.get()
+        self.assertAlmostEqual(link.expires_at, timezone.now() + timedelta(days=7), delta=timedelta(minutes=1))
+        self.assertContains(self.client.get(reverse('checklist_share', args=[self.checklist.id])), self.url(link))
+        self.client.post(reverse('checklist_link_delete', args=[link.id]))
+        self.assertFalse(self.checklist.share_links.exists())
+
+    def test_only_the_owner_manages_links(self):
+        link = self.link('viewer')
+        ChecklistPermission.objects.create(checklist=self.checklist, user=self.guest, permission_type='editor')
+        self.client.force_login(self.guest)
+        data = {'permission_type': 'editor', 'expires_in': 'never'}
+        self.assertEqual(self.client.post(reverse('checklist_link_add', args=[self.checklist.id]), data).status_code, 403)
+        self.assertEqual(self.client.post(reverse('checklist_link_delete', args=[link.id])).status_code, 403)
+        self.assertEqual(self.checklist.share_links.count(), 1)
+
+    def test_link_gives_its_role_and_never_lowers_it(self):
+        self.client.force_login(self.guest)
+        for role, expected in (('viewer', 'viewer'), ('editor', 'editor'), ('runner', 'editor')):
+            self.assertRedirects(self.client.get(self.url(self.link(role))),
+                                 reverse('checklist_detail', args=[self.checklist.id]))
+            self.assertEqual(self.checklist.get_user_permission(self.guest), expected)
+
+    def test_guest_signs_in_and_comes_back(self):
+        caches['ratelimit'].clear()
+        link = self.link('runner')
+        self.assertRedirects(self.client.get(self.url(link)), f"{reverse('login')}?next={self.url(link)}")
+        self.client.post(reverse('login'), {'username': 'guest', 'password': 'S3cure-pass-123'}, follow=True)
+        self.assertTrue(self.checklist.can_run(self.guest))
+
+    def test_expired_and_deleted_links_give_nothing(self):
+        self.client.force_login(self.guest)
+        expired, deleted = self.link('editor', expires_at=timezone.now() - timedelta(minutes=1)), self.link('editor')
+        deleted.delete()
+        for link in (expired, deleted):
+            self.assertTemplateUsed(self.client.get(self.url(link)), 'shared_link_expired.html')
+        self.assertIsNone(self.checklist.get_user_permission(self.guest))
+
+    def test_owner_gets_no_permission(self):
+        self.client.force_login(self.owner)
+        self.client.get(self.url(self.link('viewer')))
+        self.assertFalse(self.checklist.permissions.exists())
+
 
 class EmailVerificationGateTests(TestCase):
     def test_anonymous_dashboard_redirects_to_login(self):

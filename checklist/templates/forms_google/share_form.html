@@ -59,6 +59,12 @@
           <div class="fs-card-header-icon"><i class="bi bi-people"></i></div>
           <h3 class="fs-card-header-title">{% trans_tag "Users with access" %}</h3>
         </div>
+        <form method="post" action="{% url 'gform_add_permission' form_id=form.id %}" class="row g-2 p-3">
+          {% csrf_token %}
+          <div class="col-md-6">{{ permission_form.user_email }}</div>
+          <div class="col-md-3">{{ permission_form.permission_type }}</div>
+          <div class="col-md-3"><button type="submit" class="btn btn-primary w-100">{% trans_tag "Add" %}</button></div>
+        </form>
         <div class="fs-card-body p-0">
           {% if form_permissions %}
           <div class="fs-user-list">

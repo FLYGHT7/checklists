@@ -541,6 +541,24 @@ class ChecklistPermission(models.Model):
         return f"{self.user.username} - {self.permission_type} on {self.checklist.title}"
 
 
+class ChecklistShareLink(models.Model):
+    """A link that gives the signed-in user who opens it access to the checklist."""
+    checklist = models.ForeignKey(Checklist, on_delete=models.CASCADE, related_name='share_links')
+    token = models.UUIDField(default=uuid.uuid4, editable=False, unique=True)
+    permission_type = models.CharField(max_length=20, choices=ChecklistPermission.PERMISSION_CHOICES)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"{self.permission_type} link to {self.checklist.title}"
+
+    def is_valid(self):
+        return self.expires_at is None or timezone.now() < self.expires_at
+
+
 class ChecklistRun(models.Model):
     """One filled-in copy of a checklist. Items are snapshotted at start."""
     STATUS_CHOICES = (

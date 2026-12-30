@@ -1,6 +1,7 @@
 from django import forms
 from django.utils.translation import get_language
 
+from .forms import FormShareLinkForm
 from .models import Checklist, ChecklistPermission
 from .translation import translate
 
@@ -51,6 +52,19 @@ class HeaderFieldForm(forms.Form):
         self.fields['label'].widget.attrs['placeholder'] = translate('Header field', _lang())
 
 
+def _permission_choices():
+    return [(value, translate(label, _lang())) for value, label in ChecklistPermission.PERMISSION_CHOICES]
+
+
+class ChecklistShareLinkForm(FormShareLinkForm):
+    """Same fields as the links of a form, with the roles of a checklist."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['permission_type'].choices = _permission_choices()
+        self.fields['permission_type'].initial = 'viewer'
+
+
 class ChecklistShareForm(forms.Form):
     user_email = forms.EmailField(widget=forms.EmailInput(attrs={'class': 'form-control'}))
     permission_type = forms.ChoiceField(
@@ -60,7 +74,10 @@ class ChecklistShareForm(forms.Form):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields['permission_type'].choices = _permission_choices()
+        self.fields['permission_type'].widget.attrs['aria-label'] = translate('Permission type', _lang())
         self.fields['user_email'].widget.attrs['placeholder'] = translate('User email', _lang())
+        self.fields['user_email'].widget.attrs['aria-label'] = translate('User email', _lang())
 
 
 class StartRunForm(forms.Form):
