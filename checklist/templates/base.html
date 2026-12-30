@@ -153,6 +153,7 @@
  {% endif %}
 
  <!-- Header -->
+ {% block header %}
  <header class="header sticky-top">
    <nav class="navbar navbar-expand-lg">
      <div class="container">
@@ -369,6 +370,7 @@
      </div>
    </nav>
  </header>
+ {% endblock %}
 
  <!-- Main Content -->
  {% block content %}{% endblock %}

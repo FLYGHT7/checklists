@@ -237,6 +237,15 @@ class FormShareAccessTests(TestCase):
         )
         self.assertTemplateUsed(response, 'forms_google/edit_form.html')
 
+    def test_respond_page_has_no_app_header_and_uses_the_browser_language(self):
+        for header, lang in (('en-US,en;q=0.9', 'en'), ('es-MX', 'es'), ('fr', 'es')):
+            with self.subTest(header):
+                self.client.cookies.clear()
+                response = self.open(self.link('responder'), HTTP_ACCEPT_LANGUAGE=header)
+                self.assertContains(response, f'<html lang="{lang}"')
+                self.assertNotContains(response, '<header')
+                self.assertNotContains(response, 'fs-back-link')
+
 
 class EmailVerificationGateTests(TestCase):
     def test_anonymous_dashboard_redirects_to_login(self):

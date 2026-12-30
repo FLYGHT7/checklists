@@ -1383,7 +1383,8 @@ def gform_respond(request, form_id):
 
     return render(request, 'forms_google/respond_form.html', {
         'gform': gform,
-        'questions': questions
+        'questions': questions,
+        'can_edit': gform.can_edit(request.user),
     })
 
 def gform_thank_you(request, form_id):

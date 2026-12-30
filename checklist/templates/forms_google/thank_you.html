@@ -9,6 +9,8 @@
 <link rel="stylesheet" href="{% static 'css/forms_shared.css' %}?v={% now 'U' %}">
 {% endblock %}
 
+{% block header %}{% if user.is_authenticated %}{{ block.super }}{% endif %}{% endblock %}
+
 {% block content %}
 <section class="fs-page py-4">
   <div class="container">

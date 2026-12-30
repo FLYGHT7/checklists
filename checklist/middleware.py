@@ -52,16 +52,18 @@ class EmailVerificationMiddleware(MiddlewareMixin):
 class LanguageMiddleware(MiddlewareMixin):
     """
     Sets the language of each request: the session's, else the cookie's (it
-    outlives logout), else Spanish. The change_language view writes both.
+    outlives logout), else the browser's, else Spanish. The change_language view
+    writes the first two.
 
     Do not cache it per process: gunicorn runs several workers and each one
     would keep its own, possibly stale, copy (issue #74).
     """
 
     def process_request(self, request):
-        language = request.session.get('language') or request.COOKIES.get(LANGUAGE_COOKIE)
+        language = request.session.get('language')
         if language not in ALLOWED_LANGUAGES:
-            language = 'es'
+            # Django checks the cookie, then Accept-Language, then LANGUAGE_CODE.
+            language = translation.get_language_from_request(request)
         request.LANGUAGE_CODE = language
         translation.activate(language)
         return None
