@@ -154,6 +154,90 @@ class ShareLinkTests(TestCase):
         self.assertTemplateUsed(response, 'shared_link_expired.html')
 
 
+class FormShareAccessTests(TestCase):
+    """Issues #39, #53 and #55: links work on drafts and without an account."""
+
+    def setUp(self):
+        self.owner = make_user('owner')
+        self.form = GForm.objects.create(title='Draft', user=self.owner)
+        self.question = GQuestion.objects.create(form=self.form, question_type='short_text', text='Q')
+
+    def link(self, role, **extra):
+        return FormShareLink.objects.create(form=self.form, permission_type=role, **extra)
+
+    def open(self, link, **extra):
+        return self.client.get(reverse('gform_shared_link', args=[link.token]), follow=True, **extra)
+
+    def answer(self, view):
+        return self.client.post(reverse(view, args=[self.form.id]), {
+            'email': 'guest@example.com', f'question_{self.question.id}': 'hello',
+        })
+
+    def test_guest_responds_to_a_draft_without_an_account(self):
+        response = self.open(self.link('responder'))
+        self.assertTemplateUsed(response, 'forms_google/respond_form.html')
+        self.assertRedirects(self.answer('gform_respond'), reverse('gform_thank_you', args=[self.form.id]))
+        self.assertEqual(GAnswer.objects.get().text_answer, 'hello')
+
+    def test_viewer_link_shows_the_form_but_takes_no_answers(self):
+        response = self.open(self.link('viewer'))
+        self.assertTemplateUsed(response, 'forms_google/view_form.html')
+        self.assertNotContains(response, 'type="submit" class="fs-submit-btn"')
+        for view in ('gform_view', 'gform_respond'):
+            self.assertEqual(self.answer(view).status_code, 403)
+        self.assertFalse(GResponse.objects.exists())
+
+    def test_access_ends_with_the_link(self):
+        for end in ('delete', 'expire'):
+            with self.subTest(end):
+                link = self.link('responder')
+                self.open(link)
+                if end == 'delete':
+                    link.delete()
+                else:
+                    link.expires_at = timezone.now() - timedelta(minutes=1)
+                    link.save()
+                self.assertEqual(self.answer('gform_respond').status_code, 403)
+
+    def test_a_link_opens_only_its_own_form(self):
+        other = GForm.objects.create(title='Other', user=self.owner)
+        self.open(self.link('responder'))
+        self.assertEqual(self.client.get(reverse('gform_respond', args=[other.id])).status_code, 403)
+
+    def test_deleted_link_explains_itself(self):
+        link = self.link('responder')
+        link.delete()
+        response = self.open(link)
+        self.assertTemplateUsed(response, 'shared_link_expired.html')
+        self.assertEqual(response.status_code, 404)
+
+    def test_a_link_never_lowers_a_role(self):
+        editor = make_user('editor')
+        FormPermission.objects.create(form=self.form, user=editor, permission_type='editor')
+        self.client.force_login(editor)
+        self.open(self.link('viewer'))
+        self.assertEqual(self.form.get_user_permission(editor), 'editor')
+
+    def test_a_guest_keeps_responding_after_a_viewer_link(self):
+        self.open(self.link('responder'))
+        self.open(self.link('viewer'))
+        self.assertRedirects(self.answer('gform_respond'), reverse('gform_thank_you', args=[self.form.id]))
+
+    def test_owner_gets_no_permission_of_their_own_form(self):
+        self.client.force_login(self.owner)
+        self.open(self.link('responder'))
+        self.assertFalse(self.form.permissions.exists())
+
+    def test_editor_link_works_after_signing_in(self):
+        caches['ratelimit'].clear()
+        make_user('pilot')
+        self.open(self.link('editor'))
+        response = self.client.post(
+            reverse('login'), {'username': 'pilot', 'password': 'S3cure-pass-123'}, follow=True,
+        )
+        self.assertTemplateUsed(response, 'forms_google/edit_form.html')
+
+
 class EmailVerificationGateTests(TestCase):
     def test_anonymous_dashboard_redirects_to_login(self):
         dashboard_url = reverse('dashboard')

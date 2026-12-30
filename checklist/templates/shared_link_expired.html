@@ -139,12 +139,12 @@
   <div class="expired-container">
     <div class="expired-card">
       <div class="expired-header">
-        <h1 class="expired-title">{% trans_tag "Link expired" %}</h1>
+        <h1 class="expired-title">{% if reason %}{% trans_tag "Not available" %}{% else %}{% trans_tag "Link expired" %}{% endif %}</h1>
       </div>
       <div class="expired-body">
         <i class="bi bi-exclamation-circle expired-icon"></i>
-        <h2 class="expired-message">{% trans_tag "The link you used has expired or is no longer valid" %}</h2>
-        <p class="expired-description">{% trans_tag "Please contact the person who shared this form with you to get a new access link." %}</p>
+        <h2 class="expired-message">{% if reason %}{{ reason }}{% else %}{% trans_tag "The link you used has expired or is no longer valid" %}{% endif %}</h2>
+        <p class="expired-description">{% trans_tag "Please contact the person who shared it with you to get a new access link." %}</p>
         <a href="{% url 'home' %}" class="btn btn-home">
           <i class="bi bi-house-door me-2"></i>{% trans_tag "Back to home" %}
         </a>

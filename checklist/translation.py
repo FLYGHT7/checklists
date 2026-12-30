@@ -335,7 +335,7 @@ TRANSLATIONS_ES = {
     # Traducciones para shared_link_expired.html
     "Link expired": "Enlace expirado",
     "The link you used has expired or is no longer valid": "El enlace que has utilizado ha expirado o ya no es válido",
-    "Please contact the person who shared this form with you to get a new access link.": "Por favor, contacta con la persona que te compartió este formulario para obtener un nuevo enlace de acceso.",
+    "Please contact the person who shared it with you to get a new access link.": "Por favor, contacta con la persona que te lo compartió para obtener un nuevo enlace de acceso.",
     "Back to home": "Volver al inicio",
     # Traducciones para create_form.html
     "Create Form": "Crear Formulario",
@@ -987,6 +987,8 @@ TRANSLATIONS_ES = {
     # Todo list rename (issue #28)
     "Rename list": "Renombrar lista",
     "Rename": "Renombrar",
+    # Sharing (issues #39, #53, #55 and #64)
+    "Not available": "No disponible",
 }
 
 def translate(text, language):

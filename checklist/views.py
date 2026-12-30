@@ -48,6 +48,31 @@ def _t(request, text):
     lang = getattr(request, 'LANGUAGE_CODE', 'en')
     return translate(text, lang)
 
+
+def raise_permission(permissions, user, permission_type, levels):
+    """Give `user` at least `permission_type`. Opening a link never lowers a role.
+
+    `levels` goes from the lowest role to the highest. Returns True if it changed.
+    """
+    permission, created = permissions.get_or_create(
+        user=user, defaults={'permission_type': permission_type}
+    )
+    if created:
+        return True
+    if levels.index(permission.permission_type) >= levels.index(permission_type):
+        return False
+    permission.permission_type = permission_type
+    permission.save(update_fields=['permission_type'])
+    return True
+
+
+def link_not_available(request, text=None, status=404):
+    """Page for people who followed a link that no longer gives access."""
+    return render(request, 'shared_link_expired.html', {
+        'reason': _t(request, text) if text else '',
+    }, status=status)
+
+
 def healthz(request):
     """Liveness + DB check used by the deploy receiver and monitoring.
 
@@ -1131,14 +1156,30 @@ def gform_toggle_publish(request, form_id):
     
     return redirect('gform_edit', form_id=gform.id)
 
+FORM_LEVELS = ('viewer', 'responder', 'editor')
+
+
+def _link_role(request, gform):
+    """Role given by the share link this visitor opened, or None.
+
+    Only the token is kept in the session, so deleting the link or letting it
+    expire takes the access away at once.
+    """
+    token = request.session.get('form_links', {}).get(str(gform.id))
+    link = gform.share_links.filter(token=token).first() if token else None
+    return link.permission_type if link and link.is_valid() else None
+
+
 @ratelimit(key='ip', rate='20/5m', method='POST', block=True)
 def gform_view(request, form_id):
     """Vista para ver y responder a un formulario"""
     gform = get_object_or_404(GForm, id=form_id)
     
     # Verificar que el formulario esté publicado o que el usuario tenga permisos para verlo
-    if not gform.is_published and (request.user.is_anonymous or not gform.can_view(request.user)):
-        return HttpResponseForbidden(_t(request, "This form is not available"))
+    link_role = _link_role(request, gform)
+    if not gform.can_view(request.user) and link_role is None:
+        return link_not_available(request, "This form is not available", status=403)
+    can_respond = gform.can_respond(request.user) or link_role == 'responder'
     
     questions = GQuestion.objects.filter(form=gform).order_by('position')
     
@@ -1151,7 +1192,7 @@ def gform_view(request, form_id):
     
     if request.method == 'POST':
         # Procesar la respuesta al formulario
-        if not gform.is_published and not gform.can_respond(request.user):
+        if not can_respond:
             return HttpResponseForbidden(_t(request, "This form is not accepting responses"))
         
         # Validate and sanitize respondent email (PT7)
@@ -1234,6 +1275,7 @@ def gform_view(request, form_id):
         'questions': questions,
         'is_owner': request.user == gform.user,
         'can_edit': gform.can_edit(request.user) if request.user.is_authenticated else False,
+        'can_respond': can_respond,
     })
 
 @ratelimit(key='ip', rate='20/5m', method='POST', block=True)
@@ -1242,14 +1284,15 @@ def gform_respond(request, form_id):
     gform = get_object_or_404(GForm, id=form_id)
     
     # Verificar que el formulario esté publicado o el usuario tenga permisos para responder
-    if not gform.is_published and (request.user.is_anonymous or not gform.can_respond(request.user)):
-        messages.warning(request, _t(request, "This form is not available for responses"))
-        return redirect('gform_list')
+    if not gform.can_respond(request.user) and _link_role(request, gform) != 'responder':
+        return link_not_available(request, "This form is not available for responses", status=403)
     
     questions = GQuestion.objects.filter(form=gform).order_by('position')
     
     # Verificar que el formulario tenga preguntas
     if not questions.exists():
+        if request.user.is_anonymous:
+            return link_not_available(request, "This form has no questions. Cannot respond.")
         messages.warning(request, _t(request, "This form has no questions. Cannot respond."))
         return redirect('gform_list')
     
@@ -2167,53 +2210,31 @@ def gform_delete_share_link(request, link_id):
     messages.success(request, _t(request, "Share link deleted successfully"))
     return redirect('gform_share_form', form_id=gform.id)
 
-# Vamos a revisar y corregir la función que maneja los enlaces compartidos
 def gform_shared_link(request, token):
     """Vista para acceder a un formulario mediante un enlace compartido"""
-    share_link = get_object_or_404(FormShareLink, token=token)
-    
-    # Verificar que el enlace sea válido
-    if not share_link.is_valid():
-        return render(request, 'shared_link_expired.html')
-    
+    share_link = FormShareLink.objects.select_related('form').filter(token=token).first()
+    if share_link is None or not share_link.is_valid():
+        return link_not_available(request, status=200 if share_link else 404)
+
     gform = share_link.form
-    
-    # Si el usuario está autenticado, añadir el permiso correspondiente
+    role = share_link.permission_type
+
     if request.user.is_authenticated:
-        # Asignar el permiso exactamente como está definido en el enlace compartido
-        # Corregir: Asegurarse de que el permiso se guarda correctamente
-        permission, created = FormPermission.objects.update_or_create(
-            form=gform,
-            user=request.user,
-            defaults={'permission_type': share_link.permission_type}
-        )
-        
-        # Añadir log para depuración
-        logger.debug(f"Permiso asignado: {permission.permission_type} para usuario {request.user.username} en formulario {gform.id}")
-        
-        permission_display = dict(FormPermission.PERMISSION_CHOICES).get(share_link.permission_type, share_link.permission_type)
-        messages.success(request, f"{_t(request, 'You now have')} {permission_display.lower()} {_t(request, 'permissions for form')} '{gform.title}'")
-        
-        # Redirigir según el tipo de permiso
-        if share_link.permission_type == 'editor':
-            return redirect('gform_edit', form_id=gform.id)
-        elif share_link.permission_type == 'responder':
-            return redirect('gform_respond', form_id=gform.id)
-        else:  # viewer
-            return redirect('gform_view', form_id=gform.id)
-    else:
-        # Si el permiso es de editor, redirigir al login
-        if share_link.permission_type == 'editor':
-            # Guardar la URL de redirección en la sesión
-            request.session['next'] = reverse('gform_edit', kwargs={'form_id': gform.id})
-            messages.info(request, _t(request, "You must log in to edit this form"))
-            return redirect('login')
-        
-        # Para responder o ver, redirigir directamente
-        if share_link.permission_type == 'responder':
-            return redirect('gform_respond', form_id=gform.id)
-        else:  # viewer
-            return redirect('gform_view', form_id=gform.id)
+        if request.user != gform.user and raise_permission(gform.permissions, request.user, role, FORM_LEVELS):
+            messages.success(request, (
+                f"{_t(request, 'You now have')} {_t(request, share_link.get_permission_type_display()).lower()} "
+                f"{_t(request, 'permissions for form')} '{gform.title}'"
+            ))
+    elif role == 'editor':
+        # Back to this link after signing in: that is when the permission is given.
+        request.session['next'] = request.path
+        messages.info(request, _t(request, "You must log in to edit this form"))
+        return redirect('login')
+    elif role == 'responder' or _link_role(request, gform) is None:
+        request.session['form_links'] = {**request.session.get('form_links', {}), str(gform.id): str(token)}
+
+    page = {'editor': 'gform_edit', 'responder': 'gform_respond'}.get(role, 'gform_view')
+    return redirect(page, form_id=gform.id)
 
 @login_required
 @require_POST
