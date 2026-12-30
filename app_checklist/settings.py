@@ -96,7 +96,7 @@ MIDDLEWARE = [
     'whitenoise.middleware.WhiteNoiseMiddleware',  # WhiteNoise debe estar justo después de SecurityMiddleware
     'django.middleware.gzip.GZipMiddleware',  # Compresión Gzip para respuestas
     'django.contrib.sessions.middleware.SessionMiddleware',
-    'checklist.middleware.CachedLanguageMiddleware',  # Middleware personalizado para idiomas
+    'checklist.middleware.LanguageMiddleware',  # Middleware personalizado para idiomas
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
@@ -299,9 +299,9 @@ RATELIMIT_IP_META_KEY = env('RATELIMIT_IP_META_KEY', default='') or None
 CACHE_MIDDLEWARE_SECONDS = 300  # 5 minutos
 CACHE_MIDDLEWARE_KEY_PREFIX = 'dragtask'
 
-# Configuración para mejorar el rendimiento de las sesiones
-SESSION_ENGINE = 'django.contrib.sessions.backends.cached_db'
-SESSION_CACHE_ALIAS = 'default'
+# Not cached_db: the default cache is per process, so each gunicorn worker would
+# keep its own copy of the session and serve an old language or login (issue #74).
+SESSION_ENGINE = 'django.contrib.sessions.backends.db'
 
 # Configuración para mejorar el rendimiento de las consultas a la base de datos
 CONN_MAX_AGE = 60  # Mantener conexiones a la base de datos abiertas por 60 segundos

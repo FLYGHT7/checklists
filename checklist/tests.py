@@ -1,5 +1,6 @@
 import io
 import re
+from contextlib import contextmanager
 from datetime import timedelta
 
 from django.contrib.auth.models import User
@@ -38,6 +39,17 @@ def make_checklist(owner, title='IFP', sections=(("Criteria", ("Item one", "Item
         checklist.is_template = True
         checklist.save()
     return checklist
+
+
+@contextmanager
+def stale_worker_memory():
+    """Afterwards this process remembers what it did before the block, like a
+    gunicorn worker that did not serve the requests made inside it."""
+    cache = caches['default']
+    entries, expirations = cache._cache.copy(), cache._expire_info.copy()
+    yield
+    cache._cache.update(entries)
+    cache._expire_info.update(expirations)
 
 
 class PassFailQuestionTypeTests(TestCase):
@@ -223,7 +235,8 @@ class DashboardChecklistTests(TestCase):
             ('es', 'Checklists recientes', 'No hay checklists recientes.'),
         ):
             with self.subTest(language=language):
-                response = self.client.get(self.dashboard_url, {'set_language': language})
+                self.client.post(reverse('change_language'), {'language': language})
+                response = self.client.get(self.dashboard_url)
                 self.assertContains(response, heading)
                 self.assertContains(response, message)
                 self.assertRegex(
@@ -234,6 +247,71 @@ class DashboardChecklistTests(TestCase):
                 self.assertContains(response, f'href="{reverse("checklist_create")}"')
                 self.assertContains(response, f'href="{reverse("checklist_list")}"')
                 self.assertNotContains(response, 'id="checklistsContainer"')
+
+
+class LanguageTests(TestCase):
+    """Regression for issue #74: the language must not change on its own."""
+
+    def setUp(self):
+        self.url = reverse('login')
+
+    def choose(self, language, **extra):
+        return self.client.post(reverse('change_language'), {'language': language, **extra})
+
+    def assertLanguage(self, language):
+        self.assertContains(self.client.get(self.url), f'<html lang="{language}"')
+
+    def test_spanish_is_the_default(self):
+        self.assertLanguage('es')
+
+    def test_memory_of_another_worker_is_ignored(self):
+        self.choose('en')
+        self.assertLanguage('en')
+        with stale_worker_memory():
+            self.choose('es')
+        self.assertLanguage('es')
+
+    def test_logout_is_not_undone_by_another_worker(self):
+        self.client.force_login(make_user('pilot'))
+        self.client.get(reverse('dashboard'))
+        old_cookie = self.client.cookies['sessionid'].value
+        with stale_worker_memory():
+            self.client.post(reverse('logout'))
+        self.client.cookies['sessionid'] = old_cookie
+        self.assertEqual(self.client.get(reverse('dashboard')).status_code, 302)
+
+    def test_language_survives_logout(self):
+        self.client.force_login(make_user('pilot'))
+        self.choose('en')
+        self.client.post(reverse('logout'))
+        self.assertLanguage('en')
+
+    def test_opening_the_change_url_keeps_the_language(self):
+        self.choose('en')
+        self.client.get(reverse('change_language'))
+        self.assertLanguage('en')
+
+    def test_unknown_languages_are_ignored(self):
+        self.choose('en')
+        self.choose('xx')
+        self.assertLanguage('en')
+        self.client.cookies.clear()
+        self.client.cookies['django_language'] = 'xx'
+        self.assertLanguage('es')
+
+    def test_returns_to_the_same_page_with_its_query(self):
+        response = self.choose('en', next='/checklists/templates/?q=SID')
+        self.assertRedirects(response, '/checklists/templates/?q=SID', fetch_redirect_response=False)
+
+    def test_does_not_redirect_to_other_sites(self):
+        response = self.choose('en', next='https://evil.example.com/')
+        self.assertRedirects(response, '/', fetch_redirect_response=False)
+
+    def test_verification_email_uses_the_cookie_language(self):
+        self.client.force_login(make_user('pilot', verified=False))
+        self.client.cookies['django_language'] = 'en'
+        self.client.post(reverse('verify_email_resend'))
+        self.assertEqual(mail.outbox[0].subject, 'Verify your email address — DragTask')
 
 
 class LoginTests(TestCase):
