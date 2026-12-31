@@ -28,8 +28,9 @@
   </div>
   {% include 'checklists/_messages.html' %}
 
+  <div id="checklistEditor">
   <div class="card mb-4"><div class="card-body">
-    <form method="post">
+    <form method="post" action="{% url 'checklist_edit' checklist.id %}" data-autosave>
       {% csrf_token %}
       <div class="mb-2">
         <label class="form-label" for="{{ form.title.id_for_label }}">{% trans_tag "Title" %}</label>
@@ -47,16 +48,18 @@
   <div class="card mb-4">
     <div class="card-header fw-semibold">{% trans_tag "Header fields" %}</div>
     <div class="card-body">
+      <div data-list="headers">
       {% for h in header_fields %}
-      <form method="post" class="cl-row mb-2">
+      <form method="post" class="cl-row mb-2" data-autosave data-row="header-{{ h.id }}">
         {% csrf_token %}
-        <input type="text" name="label" value="{{ h.label }}" maxlength="100" class="form-control" aria-label="{% trans_tag 'Header field' %}">
+        <input type="text" name="label" value="{{ h.label }}" maxlength="100" required class="form-control" aria-label="{% trans_tag 'Header field' %}">
         <button type="submit" formaction="{% url 'checklist_header_edit' h.id %}" class="btn btn-outline-primary" title="{% trans_tag 'Save' %}"><i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">{% trans_tag "Save" %}</span></button>
         <button type="submit" formaction="{% url 'checklist_header_move' h.id 'up' %}" class="btn btn-outline-secondary" title="{% trans_tag 'Move up' %}"><i class="bi bi-arrow-up" aria-hidden="true"></i><span class="visually-hidden">{% trans_tag "Move up" %}</span></button>
         <button type="submit" formaction="{% url 'checklist_header_move' h.id 'down' %}" class="btn btn-outline-secondary" title="{% trans_tag 'Move down' %}"><i class="bi bi-arrow-down" aria-hidden="true"></i><span class="visually-hidden">{% trans_tag "Move down" %}</span></button>
-        <button type="submit" formaction="{% url 'checklist_header_delete' h.id %}" class="btn btn-outline-danger" title="{% trans_tag 'Delete' %}"><i class="bi bi-trash" aria-hidden="true"></i><span class="visually-hidden">{% trans_tag "Delete" %}</span></button>
+        <button type="submit" formaction="{% url 'checklist_header_delete' h.id %}" formnovalidate class="btn btn-outline-danger" title="{% trans_tag 'Delete' %}"><i class="bi bi-trash" aria-hidden="true"></i><span class="visually-hidden">{% trans_tag "Delete" %}</span></button>
       </form>
       {% endfor %}
+      </div>
       <form method="post" action="{% url 'checklist_header_add' checklist.id %}" class="cl-row mt-3">
         {% csrf_token %}
         {{ header_form.label }}
@@ -65,31 +68,34 @@
     </div>
   </div>
 
+  <div data-list="sections">
   {% for s_no, section, items in sections %}
-  <div class="card mb-4">
+  <div class="card mb-4" data-row="section-{{ section.id }}">
     <div class="card-header">
-      <form method="post" class="cl-row">
+      <form method="post" class="cl-row" data-autosave>
         {% csrf_token %}
-        <span class="fw-semibold">{{ s_no }}.</span>
-        <input type="text" name="title" value="{{ section.title }}" maxlength="255" class="form-control" aria-label="{% trans_tag 'Section title' %}">
+        <span class="fw-semibold cl-section-num">{{ s_no }}.</span>
+        <input type="text" name="title" value="{{ section.title }}" maxlength="255" required class="form-control" aria-label="{% trans_tag 'Section title' %}">
         <button type="submit" formaction="{% url 'checklist_section_edit' section.id %}" class="btn btn-outline-primary" title="{% trans_tag 'Save' %}"><i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">{% trans_tag "Save" %}</span></button>
         <button type="submit" formaction="{% url 'checklist_section_move' section.id 'up' %}" class="btn btn-outline-secondary" title="{% trans_tag 'Move up' %}"><i class="bi bi-arrow-up" aria-hidden="true"></i><span class="visually-hidden">{% trans_tag "Move up" %}</span></button>
         <button type="submit" formaction="{% url 'checklist_section_move' section.id 'down' %}" class="btn btn-outline-secondary" title="{% trans_tag 'Move down' %}"><i class="bi bi-arrow-down" aria-hidden="true"></i><span class="visually-hidden">{% trans_tag "Move down" %}</span></button>
-        <button type="submit" formaction="{% url 'checklist_section_delete' section.id %}" class="btn btn-outline-danger" title="{% trans_tag 'Delete section' %}"><i class="bi bi-trash" aria-hidden="true"></i><span class="visually-hidden">{% trans_tag "Delete section" %}</span></button>
+        <button type="submit" formaction="{% url 'checklist_section_delete' section.id %}" formnovalidate class="btn btn-outline-danger" title="{% trans_tag 'Delete section' %}"><i class="bi bi-trash" aria-hidden="true"></i><span class="visually-hidden">{% trans_tag "Delete section" %}</span></button>
       </form>
     </div>
     <div class="card-body">
+      <div class="cl-items" data-list="items-{{ section.id }}" data-section="{{ section.id }}">
       {% for number, item in items %}
-      <form method="post" class="cl-row mb-2">
+      <form method="post" class="cl-row mb-2" data-autosave data-row="item-{{ item.id }}">
         {% csrf_token %}
         <span class="cl-num">{{ number }}</span>
-        <textarea name="description" rows="2" maxlength="2000" class="form-control" aria-label="{% trans_tag 'Audit question' %}">{{ item.description }}</textarea>
+        <textarea name="description" rows="2" maxlength="2000" required class="form-control" aria-label="{% trans_tag 'Audit question' %}">{{ item.description }}</textarea>
         <button type="submit" formaction="{% url 'checklist_item_edit' item.id %}" class="btn btn-outline-primary" title="{% trans_tag 'Save' %}"><i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">{% trans_tag "Save" %}</span></button>
         <button type="submit" formaction="{% url 'checklist_item_move' item.id 'up' %}" class="btn btn-outline-secondary" title="{% trans_tag 'Move up' %}"><i class="bi bi-arrow-up" aria-hidden="true"></i><span class="visually-hidden">{% trans_tag "Move up" %}</span></button>
         <button type="submit" formaction="{% url 'checklist_item_move' item.id 'down' %}" class="btn btn-outline-secondary" title="{% trans_tag 'Move down' %}"><i class="bi bi-arrow-down" aria-hidden="true"></i><span class="visually-hidden">{% trans_tag "Move down" %}</span></button>
-        <button type="submit" formaction="{% url 'checklist_item_delete' item.id %}" class="btn btn-outline-danger" title="{% trans_tag 'Delete' %}"><i class="bi bi-trash" aria-hidden="true"></i><span class="visually-hidden">{% trans_tag "Delete" %}</span></button>
+        <button type="submit" formaction="{% url 'checklist_item_delete' item.id %}" formnovalidate class="btn btn-outline-danger" title="{% trans_tag 'Delete' %}"><i class="bi bi-trash" aria-hidden="true"></i><span class="visually-hidden">{% trans_tag "Delete" %}</span></button>
       </form>
       {% endfor %}
+      </div>
       <form method="post" action="{% url 'checklist_item_add' section.id %}" class="cl-row mt-3">
         {% csrf_token %}
         {{ item_form.description }}
@@ -98,6 +104,7 @@
     </div>
   </div>
   {% endfor %}
+  </div>
 
   <div class="card mb-4"><div class="card-body">
     <form method="post" action="{% url 'checklist_section_add' checklist.id %}" class="cl-row">
@@ -106,5 +113,17 @@
       <button type="submit" class="btn btn-primary">{% trans_tag "Add section" %}</button>
     </form>
   </div></div>
+  </div>
+
+  <p id="saveStatus" class="cl-status" role="status"
+     data-saving="{% trans_tag 'Saving…' %}"
+     data-saved="{% trans_tag 'All changes saved' %}"
+     data-failed="{% trans_tag 'Could not save, but nothing was lost. Check the connection and try again.' %}"
+     data-gone="{% trans_tag 'Someone else deleted this. Copy your text before you leave the page.' %}"
+     data-empty="{% trans_tag 'This field cannot be empty. It was not saved.' %}"></p>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/checklist-editor.js' %}?v={% now 'U' %}"></script>
 {% endblock %}

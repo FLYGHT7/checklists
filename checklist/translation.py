@@ -1001,6 +1001,12 @@ TRANSLATIONS_ES = {
     "Share links": "Enlaces para compartir",
     "Share links allow anyone to access your form without an account. Set an expiration date for added security.": "Los enlaces permiten acceder a tu formulario sin una cuenta. Pon una fecha de expiración para mayor seguridad.",
     "This checklist is now in your list": "Este checklist ya está en tu lista",
+    # Checklist editor (issues #63 and #73)
+    "All changes saved": "Todos los cambios guardados",
+    "Could not save, but nothing was lost. Check the connection and try again.": "No se pudo guardar, pero no se perdió nada. Revisa la conexión e inténtalo de nuevo.",
+    "Saving…": "Guardando…",
+    "Someone else deleted this. Copy your text before you leave the page.": "Otra persona eliminó esto. Copia tu texto antes de salir de la página.",
+    "This field cannot be empty. It was not saved.": "Este campo no puede quedar vacío. No se guardó.",
 }
 
 def translate(text, language):
