@@ -1008,6 +1008,9 @@ TRANSLATIONS_ES = {
     "Someone else deleted this. Copy your text before you leave the page.": "Otra persona eliminó esto. Copia tu texto antes de salir de la página.",
     "This run was completed or you can no longer edit it. Copy your text before you leave the page.": "Esta ejecución se completó o ya no puedes editarla. Copia tu texto antes de salir de la página.",
     "This field cannot be empty. It was not saved.": "Este campo no puede quedar vacío. No se guardó.",
+    # Results of a run (issue #37)
+    "All": "Todas",
+    "No questions with this result.": "No hay preguntas con este resultado.",
 }
 
 def translate(text, language):
