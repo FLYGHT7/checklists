@@ -40,8 +40,9 @@
         <tr class="cl-header-row"><th colspan="2" class="text-end">{{ hv.label }}</th><td colspan="2">{{ hv.value|default:"—" }}</td></tr>
         {% endfor %}
       </tbody>
-            {% for group in groups %}
-      <thead>
+      {% for group in groups %}
+      {# Not a <thead>: browsers draw the first one above everything else in the table (issue #34). #}
+      <tbody>
         <tr class="cl-section-row"><th colspan="4">{{ group.no }}. {{ group.title }}</th></tr>
         <tr class="cl-col-head">
           <th scope="col">Id</th>
@@ -49,8 +50,6 @@
           <th scope="col">{% trans_tag "Pass, Fail or N/A" %}</th>
           <th scope="col">{% trans_tag "Remarks" %}</th>
         </tr>
-      </thead>
-      <tbody>
         {% for item in group.items %}
         <tr class="cl-result-{{ item.result|default:'pending' }}">
           <td class="cl-num">{{ item.number }}</td>

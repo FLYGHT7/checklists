@@ -878,6 +878,13 @@ class ChecklistRunViewTests(TestCase):
         self.run.refresh_from_db()
         self.assertEqual(self.run.status, 'in_progress')
 
+    def test_header_values_come_before_the_first_section(self):
+        """Issue #34: a <thead> is drawn first wherever it is in the table."""
+        html = self.client.get(self.url).content.decode()
+        self.assertNotIn('<thead', html)
+        self.assertLess(html.index('Procedure Name'), html.index('1. Criteria'))
+        self.assertLess(html.index('1. Criteria'), html.index('scope="col"'))
+
     def test_complete_with_pending_items_is_refused(self):
         data = self.payload(action='complete')
         data.pop(f'result_{self.run.items.first().id}')
