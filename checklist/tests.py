@@ -885,6 +885,23 @@ class ChecklistRunViewTests(TestCase):
         self.assertLess(html.index('Procedure Name'), html.index('1. Criteria'))
         self.assertLess(html.index('1. Criteria'), html.index('scope="col"'))
 
+    def test_rename_run(self):
+        """Issue #70: anyone who can fill in the run, until it is completed."""
+        for role, status, saved in (('runner', 302, True), ('viewer', 403, False)):
+            with self.subTest(role=role):
+                user = make_user(role)
+                ChecklistPermission.objects.create(checklist=self.checklist, user=user, permission_type=role)
+                self.client.force_login(user)
+                self.assertEqual(self.client.post(self.url, {'name': f' {role} '}).status_code, status)
+                self.run.refresh_from_db()
+                self.assertEqual(self.run.name == role, saved)
+
+    def test_empty_name_is_refused_but_the_answers_are_kept(self):
+        self.client.post(self.url, {**self.payload(action='complete'), 'name': '  '})
+        self.run.refresh_from_db()
+        self.assertEqual((self.run.name, self.run.status), ('SKBO', 'in_progress'))
+        self.assertEqual(self.run.summary()['pass'], 2)
+
     def test_complete_with_pending_items_is_refused(self):
         data = self.payload(action='complete')
         data.pop(f'result_{self.run.items.first().id}')

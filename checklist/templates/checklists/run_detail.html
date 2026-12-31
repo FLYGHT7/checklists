@@ -12,8 +12,12 @@
 <div class="container cl-page">
   <p class="mb-2"><a href="{% url 'checklist_detail' checklist.id %}">&larr; {{ checklist.title }}</a></p>
   <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
-    <div>
+    <div class="flex-grow-1">
+      {% if editable %}
+      <h1 class="h3 mb-2 cl-run-name">#{{ run.sequence }} <input type="text" form="runForm" name="name" id="runName" value="{{ run.name }}" required maxlength="255" autocomplete="off" class="form-control" aria-label="{% trans_tag 'Run name / ID' %}"></h1>
+      {% else %}
       <h1 class="h3 mb-1">#{{ run.sequence }} {{ run.name }}</h1>
+      {% endif %}
       {% if run.status == 'completed' %}<span class="badge text-bg-success">{% trans_tag "Completed" %}</span>{% else %}<span class="badge text-bg-warning">{% trans_tag "In progress" %}</span>{% endif %}
       <span class="badge cl-pass">{% trans_tag "Pass" %} {{ stats.pass }}</span>
       <span class="badge cl-fail">{% trans_tag "Fail" %} {{ stats.fail }}</span>
@@ -32,7 +36,7 @@
   </div>
   {% include 'checklists/_messages.html' %}
 
-  <form method="post">
+  <form method="post" id="runForm">
     {% csrf_token %}
     <table class="table cl-table cl-run-table">
       <tbody>

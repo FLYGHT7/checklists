@@ -31,6 +31,8 @@ html:has(#checklistEditor) { scroll-behavior: auto; }
 .cl-status:empty { display: none; }
 .cl-status.is-error { background: #842029; }
 .sortable-ghost { opacity: .4; }
+.cl-run-name { display: flex; align-items: center; gap: .5rem; }
+.cl-run-name > .form-control { font: inherit; max-width: 36rem; padding-block: .15rem; }
 .cl-remarks-col { width: 38%; }
 textarea.cl-remarks { field-sizing: content; min-height: 3.5rem; }
 /* On a phone each question takes three lines: text, answer and remarks. */
