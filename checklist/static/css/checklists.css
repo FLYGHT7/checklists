@@ -44,4 +44,15 @@ textarea.cl-remarks { field-sizing: content; min-height: 3.5rem; }
   .cl-run-table .cl-item td { border-bottom: 0; }
   .cl-run-table .cl-item td:nth-child(n+3) { grid-column: 1 / -1; text-align: start !important; }
   .cl-run-table .cl-item td:last-child { border-bottom-width: 1px; }
+  .cl-item .btn-group { display: flex; }
+  .cl-item .btn-group > .btn { padding-inline: .35rem; }
 }
+/* The row follows the chosen answer at once, before it is saved. */
+.cl-item:has([value="pass"]:checked) td { background: #c6e0b4; color: #212529; }
+.cl-item:has([value="fail"]:checked) td { background: #f8cbad; color: #212529; }
+.cl-item:has([value="na"]:checked) td { background: #d9d9d9; color: #212529; }
+.cl-item .btn { transition: none; white-space: nowrap; }
+.cl-item .btn-check:not(:checked) + .btn { background: var(--bs-body-bg); color: var(--bs-body-color); }
+.cl-item .btn-check:checked + .cl-answer-pass { background: #2e7d32; border-color: #2e7d32; }
+.cl-item .btn-check:checked + .cl-answer-fail { background: #b3261e; border-color: #b3261e; }
+.cl-item .btn-check:checked + .cl-answer-na { background: #495057; border-color: #495057; }

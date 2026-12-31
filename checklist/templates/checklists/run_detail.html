@@ -65,11 +65,11 @@
             <div class="btn-group btn-group-sm" role="group" aria-label="{{ item.number }}">
               {% for value, label in item.RESULT_CHOICES %}
               <input type="radio" class="btn-check" name="result_{{ item.id }}" id="r{{ item.id }}{{ value }}" value="{{ value }}" {% if item.result == value %}checked{% endif %}>
-              <label class="btn btn-outline-secondary" for="r{{ item.id }}{{ value }}">{% if value == 'pass' %}{% trans_tag "Pass" %}{% elif value == 'fail' %}{% trans_tag "Fail" %}{% else %}{% trans_tag "N/A" %}{% endif %}</label>
+              <label class="btn btn-outline-secondary cl-answer-{{ value }}" for="r{{ item.id }}{{ value }}">{% trans_tag label %}</label>
               {% endfor %}
             </div>
             {% else %}
-              {% if item.result == 'pass' %}{% trans_tag "Pass" %}{% elif item.result == 'fail' %}{% trans_tag "Fail" %}{% elif item.result == 'na' %}{% trans_tag "N/A" %}{% else %}—{% endif %}
+              {% if item.result %}{% trans_tag item.get_result_display %}{% else %}—{% endif %}
             {% endif %}
           </td>
           <td>
