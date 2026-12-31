@@ -714,7 +714,9 @@ class ChecklistServiceTests(TestCase):
 
     def test_copy_is_deep_and_independent(self):
         master = make_checklist(self.owner, template=True)
+        master.allow_partial = True
         copy = svc.copy_checklist(master, self.other)
+        self.assertTrue(copy.allow_partial)
         self.assertEqual(copy.owner, self.other)
         self.assertFalse(copy.is_template)
         self.assertEqual(copy.source_template, master)
@@ -924,7 +926,36 @@ class ChecklistRunViewTests(TestCase):
         response = self.client.post(self.url, data, follow=True)
         self.run.refresh_from_db()
         self.assertEqual(self.run.status, 'in_progress')
-        self.assertContains(response, 'All items need Pass, Fail or N/A')
+        self.assertContains(response, 'Every question needs a result')
+
+    def test_partially_pass_is_a_setting_of_the_checklist(self):
+        """Issue #33: off by default, and a run that already uses it keeps it."""
+        item = self.run.items.first()
+        partial = {f'result_{item.id}': 'partial', f'remarks_{item.id}': 'half'}
+        self.assertNotContains(self.client.get(self.url), 'value="partial"')
+        self.assertContains(self.client.post(self.url, partial, follow=True), 'no longer allows Partially Pass')
+        item.refresh_from_db()
+        self.assertEqual((item.result, item.remarks), ('', 'half'))
+
+        edit = reverse('checklist_edit', args=[self.checklist.id])
+        self.client.post(edit, {'title': 'IFP', 'allow_partial': 'on'})
+        self.client.post(self.url, partial)
+        self.client.post(edit, {'title': 'IFP'})
+        self.checklist.refresh_from_db()
+        self.assertFalse(self.checklist.allow_partial)
+        self.assertContains(self.client.get(self.url), 'value="partial"')
+        self.assertEqual(self.run.summary()['partial'], 1)
+        self.assertEqual(self.run.summary()['pending'], 1)
+
+    def test_partially_pass_in_excel(self):
+        import openpyxl
+        self.run.items.update(result='partial')
+        response = self.client.get(reverse('checklist_run_export', args=[self.run.id]))
+        ws = openpyxl.load_workbook(io.BytesIO(response.content)).active
+        cells = [c.value for row in ws.iter_rows() for c in row if c.value is not None]
+        self.assertEqual(cells.count('Partially Pass'), 2)
+        self.assertIn('Result', cells)
+        self.assertIn('Pass: 0  Partially Pass: 2  Fail: 0  N/A: 0  Pending: 0', cells)
 
     def test_complete_then_locked_until_reopened(self):
         self.client.post(self.url, self.payload(action='complete'))

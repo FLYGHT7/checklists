@@ -22,6 +22,7 @@
       {% if run.status == 'completed' %}<span class="badge text-bg-success">{% trans_tag "Completed" %}</span>{% else %}<span class="badge text-bg-warning">{% trans_tag "In progress" %}</span>{% endif %}
       <button type="button" class="badge cl-filter text-bg-light" data-filter="total" aria-pressed="true">{% trans_tag "All" %} <span data-count="total">{{ stats.total }}</span></button>
       <button type="button" class="badge cl-filter cl-pass" data-filter="pass" aria-pressed="false">{% trans_tag "Pass" %} <span data-count="pass">{{ stats.pass }}</span></button>
+      {% if show_partial %}<button type="button" class="badge cl-filter cl-partial" data-filter="partial" aria-pressed="false">{% trans_tag "Partially Pass" %} <span data-count="partial">{{ stats.partial }}</span></button>{% endif %}
       <button type="button" class="badge cl-filter cl-fail" data-filter="fail" aria-pressed="false">{% trans_tag "Fail" %} <span data-count="fail">{{ stats.fail }}</span></button>
       <button type="button" class="badge cl-filter cl-na" data-filter="na" aria-pressed="false">{% trans_tag "N/A" %} <span data-count="na">{{ stats.na }}</span></button>
       <button type="button" class="badge cl-filter text-bg-light" data-filter="pending" aria-pressed="false">{% trans_tag "Pending" %} <span data-count="pending">{{ stats.pending }}</span></button>
@@ -54,7 +55,7 @@
         <tr class="cl-col-head">
           <th scope="col">Id</th>
           <th scope="col">{% trans_tag "Description" %}</th>
-          <th scope="col">{% trans_tag "Pass, Fail or N/A" %}</th>
+          <th scope="col">{% if show_partial %}{% trans_tag "Result" %}{% else %}{% trans_tag "Pass, Fail or N/A" %}{% endif %}</th>
           <th scope="col" class="cl-remarks-col">{% trans_tag "Remarks" %}</th>
         </tr>
         {% for item in group.items %}
@@ -64,10 +65,10 @@
           <td class="text-center">
             {% if editable %}
             <div class="btn-group btn-group-sm" role="group" aria-label="{{ item.number }}">
-              {% for value, label in item.RESULT_CHOICES %}
+              {% for value, label in item.RESULT_CHOICES %}{% if value != 'partial' or show_partial %}
               <input type="radio" class="btn-check" name="result_{{ item.id }}" id="r{{ item.id }}{{ value }}" value="{{ value }}" {% if item.result == value %}checked{% endif %}>
               <label class="btn btn-outline-secondary cl-answer-{{ value }}" for="r{{ item.id }}{{ value }}">{% trans_tag label %}</label>
-              {% endfor %}
+              {% endif %}{% endfor %}
             </div>
             {% else %}
               {% if item.result %}{% trans_tag item.get_result_display %}{% else %}—{% endif %}

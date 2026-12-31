@@ -13,10 +13,11 @@ def _lang():
 class ChecklistForm(forms.ModelForm):
     class Meta:
         model = Checklist
-        fields = ['title', 'description']
+        fields = ['title', 'description', 'allow_partial']
         widgets = {
             'title': forms.TextInput(attrs={'class': 'form-control'}),
             'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 2}),
+            'allow_partial': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
         }
 
     def __init__(self, *args, **kwargs):

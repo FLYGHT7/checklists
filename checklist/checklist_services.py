@@ -13,7 +13,7 @@ from .models import (
 from .translation import translate
 
 DEFAULT_HEADER_FIELDS = ['Procedure Name', 'Airport', 'Minima Lines']
-VALID_RESULTS = {'', 'pass', 'fail', 'na'}
+VALID_RESULTS = {'', 'pass', 'partial', 'fail', 'na'}
 MAX_REMARKS = 2000
 MAX_HEADER_VALUE = 255
 
@@ -34,7 +34,7 @@ def copy_checklist(source, owner):
     origin = source if source.is_template else source.source_template
     copy = Checklist.objects.create(
         owner=owner, title=source.title, description=source.description,
-        is_template=False, source_template=origin,
+        is_template=False, source_template=origin, allow_partial=source.allow_partial,
     )
     ChecklistHeaderField.objects.bulk_create([
         ChecklistHeaderField(checklist=copy, label=h.label, position=h.position)
@@ -88,12 +88,17 @@ def start_run(checklist, user, name, header_values=None):
 def save_run_results(run, data):
     """data: {run_item_id: (result, remarks)}. None leaves that value as it is.
 
-    Unknown ids / bad results are ignored.
+    Unknown ids / bad results are ignored. Returns False if a Partially Pass was
+    left out because the checklist does not allow it.
     """
+    shows_partial = run.shows_partial()
+    refused = False
     items = {i.id: i for i in run.items.select_for_update()}
     changed = []
     for item_id, (result, remarks) in data.items():
         item = items.get(item_id)
+        if result == 'partial' and not shows_partial:
+            result, refused = None, True
         if item is None or (result is None and remarks is None):
             continue
         if result is not None:
@@ -105,6 +110,7 @@ def save_run_results(run, data):
     if changed:
         ChecklistRunItem.objects.bulk_update(changed, ['result', 'remarks'])
         run.save(update_fields=['updated_at'])
+    return not refused
 
 
 @transaction.atomic
@@ -157,6 +163,7 @@ def next_position(queryset):
 _GREY = PatternFill('solid', fgColor='D9D9D9')
 _FILLS = {
     'pass': PatternFill('solid', fgColor='C6E0B4'),
+    'partial': PatternFill('solid', fgColor='FFE699'),
     'fail': PatternFill('solid', fgColor='F8CBAD'),
     'na': PatternFill('solid', fgColor='D9D9D9'),
 }
@@ -166,7 +173,9 @@ _BORDER = Border(left=_THIN, right=_THIN, top=_THIN, bottom=_THIN)
 
 def export_run_xlsx(run, lang='en'):
     t = lambda text: translate(text, lang)
-    result_label = {'pass': t('Pass'), 'fail': t('Fail'), 'na': t('N/A'), '': ''}
+    result_label = {'': '', **{value: t(label) for value, label in ChecklistRunItem.RESULT_CHOICES}}
+    shows_partial = run.shows_partial()
+    result_title = t('Result') if shows_partial else t('Pass, Fail or N/A')
 
     wb = Workbook()
     ws = wb.active
@@ -210,7 +219,7 @@ def export_run_xlsx(run, lang='en'):
                 ws.cell(row, c).fill = _GREY
             row += 1
             for c, text in enumerate(
-                ('Id', t('Description'), t('Pass, Fail or N/A'), t('Remarks')), start=1
+                ('Id', t('Description'), result_title, t('Remarks')), start=1
             ):
                 cell = ws.cell(row, c, text)
                 cell.font = Font(bold=True)
@@ -234,8 +243,9 @@ def export_run_xlsx(run, lang='en'):
     status = t('Completed') if run.status == 'completed' else t('In progress')
     ws.cell(row, 1, f'{t("Status")}: {status}').font = Font(bold=True)
     ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=2)
+    partial = f'{t("Partially Pass")}: {summary["partial"]}  ' if shows_partial else ''
     ws.cell(row, 3, (
-        f'{t("Pass")}: {summary["pass"]}  {t("Fail")}: {summary["fail"]}  '
+        f'{t("Pass")}: {summary["pass"]}  {partial}{t("Fail")}: {summary["fail"]}  '
         f'{t("N/A")}: {summary["na"]}  {t("Pending")}: {summary["pending"]}'
     ))
     ws.merge_cells(start_row=row, start_column=3, end_row=row, end_column=4)

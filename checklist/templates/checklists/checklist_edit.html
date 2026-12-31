@@ -41,6 +41,10 @@
         <label class="form-label" for="{{ form.description.id_for_label }}">{% trans_tag "Description" %}</label>
         {{ form.description }}
       </div>
+      <div class="form-check mb-3">
+        {{ form.allow_partial }}
+        <label class="form-check-label" for="{{ form.allow_partial.id_for_label }}">{% trans_tag "Allow Partially Pass as a result in the runs" %}</label>
+      </div>
       <button type="submit" class="btn btn-primary">{% trans_tag "Save" %}</button>
     </form>
   </div></div>

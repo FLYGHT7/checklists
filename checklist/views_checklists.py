@@ -474,10 +474,13 @@ def checklist_run_detail(request, run_id):
     if request.method == 'POST':
         if not can_run or run.status != 'in_progress':
             _deny(request, "You don't have permission to edit this run")
-        svc.save_run_results(run, {
+        saved = svc.save_run_results(run, {
             item.id: (request.POST.get(f'result_{item.id}'), request.POST.get(f'remarks_{item.id}'))
             for item in run.items.all()
         })
+        if not saved:
+            messages.error(request, _t(request, 'This checklist no longer allows Partially Pass. Choose another result.'))
+            return redirect('checklist_run_detail', run_id=run.id)
         name_form = RunNameForm(request.POST) if 'name' in request.POST else None
         if name_form and not name_form.is_valid():
             messages.error(request, _first_error(name_form))
@@ -489,7 +492,7 @@ def checklist_run_detail(request, run_id):
             try:
                 svc.complete_run(run)
             except ValueError:
-                messages.error(request, _t(request, 'All items need Pass, Fail or N/A before completing'))
+                messages.error(request, _t(request, 'Every question needs a result before completing'))
             else:
                 messages.success(request, _t(request, 'Run completed'))
         else:
@@ -507,6 +510,7 @@ def checklist_run_detail(request, run_id):
         'groups': groups,
         'header_values': run.header_values.all(),
         'stats': run.summary(),
+        'show_partial': run.shows_partial(),
         'can_run': can_run,
         'editable': can_run and run.status == 'in_progress',
         'can_edit': run.checklist.can_edit(request.user),
