@@ -2,7 +2,7 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import BadRequest, PermissionDenied
 from django.db.models import Count
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -186,6 +186,13 @@ def _back(checklist):
     return redirect('checklist_edit', checklist_id=checklist.id)
 
 
+def _number(request, name):
+    try:
+        return int(request.POST.get(name, ''))
+    except ValueError:
+        raise BadRequest(f'{name} must be a number')
+
+
 @login_required
 @require_POST
 def checklist_header_add(request, checklist_id):
@@ -232,9 +239,9 @@ def checklist_header_delete(request, header_id):
 
 @login_required
 @require_POST
-def checklist_header_move(request, header_id, direction):
+def checklist_header_move(request, header_id):
     header = _header(request, header_id)
-    svc.move(header, direction)
+    svc.move(header, _number(request, 'position'))
     return _back(header.checklist)
 
 
@@ -284,9 +291,9 @@ def checklist_section_delete(request, section_id):
 
 @login_required
 @require_POST
-def checklist_section_move(request, section_id, direction):
+def checklist_section_move(request, section_id):
     section = _section(request, section_id)
-    svc.move(section, direction)
+    svc.move(section, _number(request, 'position'))
     return _back(section.checklist)
 
 
@@ -336,9 +343,10 @@ def checklist_item_delete(request, item_id):
 
 @login_required
 @require_POST
-def checklist_item_move(request, item_id, direction):
+def checklist_item_move(request, item_id):
     item = _item(request, item_id)
-    svc.move(item, direction)
+    section = get_object_or_404(item.section.checklist.sections, id=_number(request, 'section'))
+    svc.move(item, _number(request, 'position'), section)
     return _back(item.section.checklist)
 
 

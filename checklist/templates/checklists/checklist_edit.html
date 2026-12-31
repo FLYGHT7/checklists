@@ -52,10 +52,9 @@
       {% for h in header_fields %}
       <form method="post" class="cl-row mb-2" data-autosave data-row="header-{{ h.id }}">
         {% csrf_token %}
+        <button type="button" class="btn btn-outline-secondary cl-handle" data-move-url="{% url 'checklist_header_move' h.id %}" title="{% trans_tag 'Drag to reorder' %}" aria-label="{% trans_tag 'Drag to reorder, or press the up and down arrow keys' %}"><i class="bi bi-grip-vertical" aria-hidden="true"></i></button>
         <input type="text" name="label" value="{{ h.label }}" maxlength="100" required class="form-control" aria-label="{% trans_tag 'Header field' %}">
         <button type="submit" formaction="{% url 'checklist_header_edit' h.id %}" class="btn btn-outline-primary" title="{% trans_tag 'Save' %}"><i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">{% trans_tag "Save" %}</span></button>
-        <button type="submit" formaction="{% url 'checklist_header_move' h.id 'up' %}" class="btn btn-outline-secondary" title="{% trans_tag 'Move up' %}"><i class="bi bi-arrow-up" aria-hidden="true"></i><span class="visually-hidden">{% trans_tag "Move up" %}</span></button>
-        <button type="submit" formaction="{% url 'checklist_header_move' h.id 'down' %}" class="btn btn-outline-secondary" title="{% trans_tag 'Move down' %}"><i class="bi bi-arrow-down" aria-hidden="true"></i><span class="visually-hidden">{% trans_tag "Move down" %}</span></button>
         <button type="submit" formaction="{% url 'checklist_header_delete' h.id %}" formnovalidate class="btn btn-outline-danger" title="{% trans_tag 'Delete' %}"><i class="bi bi-trash" aria-hidden="true"></i><span class="visually-hidden">{% trans_tag "Delete" %}</span></button>
       </form>
       {% endfor %}
@@ -74,11 +73,10 @@
     <div class="card-header">
       <form method="post" class="cl-row" data-autosave>
         {% csrf_token %}
+        <button type="button" class="btn btn-outline-secondary cl-handle" data-move-url="{% url 'checklist_section_move' section.id %}" title="{% trans_tag 'Drag to reorder' %}" aria-label="{% trans_tag 'Drag to reorder, or press the up and down arrow keys' %}"><i class="bi bi-grip-vertical" aria-hidden="true"></i></button>
         <span class="fw-semibold cl-section-num">{{ s_no }}.</span>
         <input type="text" name="title" value="{{ section.title }}" maxlength="255" required class="form-control" aria-label="{% trans_tag 'Section title' %}">
         <button type="submit" formaction="{% url 'checklist_section_edit' section.id %}" class="btn btn-outline-primary" title="{% trans_tag 'Save' %}"><i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">{% trans_tag "Save" %}</span></button>
-        <button type="submit" formaction="{% url 'checklist_section_move' section.id 'up' %}" class="btn btn-outline-secondary" title="{% trans_tag 'Move up' %}"><i class="bi bi-arrow-up" aria-hidden="true"></i><span class="visually-hidden">{% trans_tag "Move up" %}</span></button>
-        <button type="submit" formaction="{% url 'checklist_section_move' section.id 'down' %}" class="btn btn-outline-secondary" title="{% trans_tag 'Move down' %}"><i class="bi bi-arrow-down" aria-hidden="true"></i><span class="visually-hidden">{% trans_tag "Move down" %}</span></button>
         <button type="submit" formaction="{% url 'checklist_section_delete' section.id %}" formnovalidate class="btn btn-outline-danger" title="{% trans_tag 'Delete section' %}"><i class="bi bi-trash" aria-hidden="true"></i><span class="visually-hidden">{% trans_tag "Delete section" %}</span></button>
       </form>
     </div>
@@ -87,11 +85,10 @@
       {% for number, item in items %}
       <form method="post" class="cl-row mb-2" data-autosave data-row="item-{{ item.id }}">
         {% csrf_token %}
+        <button type="button" class="btn btn-outline-secondary cl-handle" data-move-url="{% url 'checklist_item_move' item.id %}" title="{% trans_tag 'Drag to reorder' %}" aria-label="{% trans_tag 'Drag to reorder, or press the up and down arrow keys' %}"><i class="bi bi-grip-vertical" aria-hidden="true"></i></button>
         <span class="cl-num">{{ number }}</span>
         <textarea name="description" rows="2" maxlength="2000" required class="form-control" aria-label="{% trans_tag 'Audit question' %}">{{ item.description }}</textarea>
         <button type="submit" formaction="{% url 'checklist_item_edit' item.id %}" class="btn btn-outline-primary" title="{% trans_tag 'Save' %}"><i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">{% trans_tag "Save" %}</span></button>
-        <button type="submit" formaction="{% url 'checklist_item_move' item.id 'up' %}" class="btn btn-outline-secondary" title="{% trans_tag 'Move up' %}"><i class="bi bi-arrow-up" aria-hidden="true"></i><span class="visually-hidden">{% trans_tag "Move up" %}</span></button>
-        <button type="submit" formaction="{% url 'checklist_item_move' item.id 'down' %}" class="btn btn-outline-secondary" title="{% trans_tag 'Move down' %}"><i class="bi bi-arrow-down" aria-hidden="true"></i><span class="visually-hidden">{% trans_tag "Move down" %}</span></button>
         <button type="submit" formaction="{% url 'checklist_item_delete' item.id %}" formnovalidate class="btn btn-outline-danger" title="{% trans_tag 'Delete' %}"><i class="bi bi-trash" aria-hidden="true"></i><span class="visually-hidden">{% trans_tag "Delete" %}</span></button>
       </form>
       {% endfor %}
@@ -125,5 +122,6 @@
 {% endblock %}
 
 {% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js" integrity="sha384-HZZ/fukV+9G8gwTNjN7zQDG0Sp7MsZy5DDN6VfY3Be7V9dvQpEpR2jF2HlyFUUjU" crossorigin="anonymous"></script>
 <script src="{% static 'js/checklist-editor.js' %}?v={% now 'U' %}"></script>
 {% endblock %}

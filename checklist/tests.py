@@ -313,6 +313,60 @@ class ChecklistShareLinkTests(TestCase):
         self.assertFalse(self.checklist.permissions.exists())
 
 
+class ChecklistMoveTests(TestCase):
+    """Issues #30 and #32."""
+
+    def setUp(self):
+        self.owner = make_user('owner')
+        self.checklist = make_checklist(self.owner, sections=(('A', ('a1', 'a2')), ('B', ('b1',)), ('C', ())))
+        self.a, self.b, self.c = self.checklist.sections.all()
+        self.client.force_login(self.owner)
+
+    def move(self, kind, obj, **data):
+        return self.client.post(reverse(f'checklist_{kind}_move', args=[obj.id]), data)
+
+    def texts(self, section):
+        return list(section.items.values_list('description', flat=True))
+
+    def test_moves_headers_and_sections(self):
+        for kind, related in (('header', self.checklist.header_fields), ('section', self.checklist.sections)):
+            with self.subTest(kind):
+                ids = list(related.values_list('id', flat=True))
+                self.assertRedirects(self.move(kind, related.last(), position=0),
+                                     reverse('checklist_edit', args=[self.checklist.id]))
+                self.assertEqual(list(related.values_list('id', flat=True)), ids[-1:] + ids[:-1])
+
+    def test_moves_an_item_to_another_section(self):
+        item = self.a.items.first()
+        self.move('item', item, section=self.b.id, position=1)
+        self.assertEqual((self.texts(self.a), self.texts(self.b)), (['a2'], ['b1', 'a1']))
+        self.move('item', item, section=self.c.id, position=0)
+        self.assertEqual((self.texts(self.b), self.texts(self.c)), (['b1'], ['a1']))
+
+    def test_moving_an_item_keeps_the_runs(self):
+        run = svc.start_run(self.checklist, self.owner, 'R')
+        self.move('item', self.a.items.first(), section=self.b.id, position=0)
+        self.assertEqual(list(run.items.values_list('number', 'description')),
+                         [('1.1', 'a1'), ('1.2', 'a2'), ('2.1', 'b1')])
+
+    def test_rejects_a_section_of_another_checklist_and_bad_numbers(self):
+        item = self.a.items.first()
+        foreign = make_checklist(self.owner).sections.first()
+        for data, status in (({'section': foreign.id, 'position': 0}, 404), ({'position': 0}, 400),
+                             ({'section': 'x', 'position': 0}, 400), ({'section': self.b.id}, 400)):
+            with self.subTest(data):
+                self.assertEqual(self.move('item', item, **data).status_code, status)
+        self.assertEqual(self.texts(self.a), ['a1', 'a2'])
+
+    def test_only_editors_move(self):
+        viewer = make_user('viewer')
+        ChecklistPermission.objects.create(checklist=self.checklist, user=viewer, permission_type='viewer')
+        self.client.force_login(viewer)
+        self.assertEqual(self.move('item', self.a.items.first(), section=self.b.id, position=0).status_code, 403)
+        self.assertEqual(self.move('section', self.c, position=0).status_code, 403)
+        self.assertEqual(self.move('header', self.checklist.header_fields.last(), position=0).status_code, 403)
+
+
 class EmailVerificationGateTests(TestCase):
     def test_anonymous_dashboard_redirects_to_login(self):
         dashboard_url = reverse('dashboard')
@@ -711,14 +765,13 @@ class ChecklistServiceTests(TestCase):
         self.assertIsNotNone(run.completed_at)
         self.assertEqual(run.summary()['pass'], 2)
 
-    def test_move_swaps_positions(self):
-        checklist = make_checklist(self.owner)
-        first, second = checklist.sections.first().items.all()
-        svc.move(second, 'up')
-        self.assertEqual(list(checklist.sections.first().items.values_list('description', flat=True)),
-                         ['Item two', 'Item one'])
-        svc.move(second, 'up')  # already first: no-op
-        self.assertEqual(checklist.sections.first().items.first().description, 'Item two')
+    def test_move_puts_the_row_at_the_position(self):
+        checklist = make_checklist(self.owner, sections=(('A', ('1', '2', '3')),))
+        items = checklist.sections.get().items
+        for text, position, expected in (('3', 0, '312'), ('3', 1, '132'), ('1', 99, '321'), ('1', -5, '132')):
+            with self.subTest(text=text, position=position):
+                svc.move(items.get(description=text), position)
+                self.assertEqual(''.join(items.values_list('description', flat=True)), expected)
 
 
 class ChecklistPermissionTests(TestCase):

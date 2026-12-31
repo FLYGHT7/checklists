@@ -936,8 +936,6 @@ TRANSLATIONS_ES = {
     "In progress": "En progreso",
     "Audit question": "Pregunta de auditoría",
     "Make my own copy": "Hacer mi propia copia",
-    "Move down": "Mover abajo",
-    "Move up": "Mover arriba",
     "My checklists": "Mis checklists",
     "New checklist": "Nuevo checklist",
     "New checklists start with the header fields Procedure Name, Airport and Minima Lines. You can change them next.": "Los checklists nuevos empiezan con los campos de cabecera Procedure Name, Airport y Minima Lines. Puedes cambiarlos después.",
@@ -1001,9 +999,11 @@ TRANSLATIONS_ES = {
     "Share links": "Enlaces para compartir",
     "Share links allow anyone to access your form without an account. Set an expiration date for added security.": "Los enlaces permiten acceder a tu formulario sin una cuenta. Pon una fecha de expiración para mayor seguridad.",
     "This checklist is now in your list": "Este checklist ya está en tu lista",
-    # Checklist editor (issues #63 and #73)
+    # Checklist editor (issues #30, #32, #63 and #73)
     "All changes saved": "Todos los cambios guardados",
     "Could not save, but nothing was lost. Check the connection and try again.": "No se pudo guardar, pero no se perdió nada. Revisa la conexión e inténtalo de nuevo.",
+    "Drag to reorder": "Arrastra para reordenar",
+    "Drag to reorder, or press the up and down arrow keys": "Arrastra para reordenar, o usa las flechas arriba y abajo",
     "Saving…": "Guardando…",
     "Someone else deleted this. Copy your text before you leave the page.": "Otra persona eliminó esto. Copia tu texto antes de salir de la página.",
     "This field cannot be empty. It was not saved.": "Este campo no puede quedar vacío. No se guardó.",

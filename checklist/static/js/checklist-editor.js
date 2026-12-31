@@ -1,5 +1,6 @@
 // Checklist editor. Every change is saved on its own and the page never reloads,
-// so no text is lost (issue #73) and the place is kept (issue #63).
+// so no text is lost (issue #73) and the place is kept (issue #63). Rows are moved
+// by dragging or with the arrow keys, also to another section (issues #30 and #32).
 //
 // Without this script every form still works by posting and reloading the page.
 // Each request returns the whole editor; sync() copies from it only what changed.
@@ -10,6 +11,7 @@
   const status = document.getElementById("saveStatus")
   const sending = new Set() // forms whose text is on its way
   const failed = new Map() // form -> why its text could not be saved
+  const moves = [] // moves not confirmed yet, oldest first
   let queue = Promise.resolve()
 
   const all = (selector, root = editor) => [...root.querySelectorAll(selector)]
@@ -93,6 +95,8 @@
   // ── Adding, deleting and moving ───────────────────────────────────────────
 
   function sync(fresh, deleted) {
+    // A row on its way to another place stays there until the server confirms it.
+    const settled = !moves.length && !(window.Sortable && window.Sortable.active)
     const find = (key) => editor.querySelector(`[data-row="${key}"]`)
     const inFresh = (row) => fresh.querySelector(`[data-row="${row.dataset.row}"]`)
     all("[data-list]", fresh).forEach((freshList) => {
@@ -100,8 +104,9 @@
       let next = list.firstElementChild
       rows(freshList).forEach((freshRow) => {
         while (next && !inFresh(next)) next = next.nextElementSibling
-        const row = find(freshRow.dataset.row) || document.importNode(freshRow, true)
-        if (row === next) next = row.nextElementSibling
+        const known = find(freshRow.dataset.row)
+        const row = known || document.importNode(freshRow, true)
+        if (row === next || (known && !settled)) next = row.parentElement === list ? row.nextElementSibling : next
         else list.insertBefore(row, next)
       })
     })
@@ -112,6 +117,7 @@
       row.remove()
     })
     renumber()
+    makeSortable()
   }
 
   function renumber() {
@@ -141,12 +147,100 @@
       done()
     })
 
-  const move = (button) =>
+  // The row is already in its new place; `from` says where it was.
+  function move(row, from) {
+    const step = { row, from }
+    moves.push(step)
+    renumber()
+    const list = row.parentElement
+    const handle = row.querySelector(".cl-handle")
+    const body = new FormData()
+    body.set("csrfmiddlewaretoken", row.querySelector("[name=csrfmiddlewaretoken]").value)
+    body.set("position", rows(list).indexOf(row))
+    if (list.dataset.section) body.set("section", list.dataset.section)
     enqueue(async () => {
-      sync(await post(button.formAction, new FormData(button.form)))
-      button.focus()
-      done()
+      if (!moves.includes(step)) return // undone by an earlier failure
+      try {
+        const fresh = await post(handle.dataset.moveUrl, body)
+        moves.shift()
+        sync(fresh)
+        done()
+      } catch (error) {
+        while (moves.length) {
+          const { row, from } = moves.pop()
+          from.list.insertBefore(row, from.next && from.next.parentElement === from.list ? from.next : null)
+        }
+        renumber()
+        throw error
+      }
     })
+  }
+
+  const place = (row) => ({ list: row.parentElement, next: row.nextElementSibling })
+
+  function moveWithKeyboard(e) {
+    const handle = e.target.closest(".cl-handle")
+    if (!handle || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return
+    e.preventDefault()
+    const up = e.key === "ArrowUp"
+    const row = handle.closest("[data-row]")
+    const from = place(row)
+    const sibling = up ? row.previousElementSibling : row.nextElementSibling
+    if (sibling) {
+      sibling[up ? "before" : "after"](row)
+    } else {
+      // First or last question: go on to the section next to it.
+      const lists = all("[data-section]")
+      const list = from.list.dataset.section && lists[lists.indexOf(from.list) + (up ? -1 : 1)]
+      if (!list) return
+      list[up ? "append" : "prepend"](row)
+    }
+    handle.focus()
+    row.scrollIntoView({ block: "nearest" })
+    move(row, from)
+  }
+
+  // While dragging, scroll the page when the pointer is near the top or the bottom.
+  let pointerY = 0
+  let scrolling = 0
+  const followPointer = (e) => (pointerY = e.clientY)
+
+  function edgeScroll(on) {
+    clearInterval(scrolling)
+    document.removeEventListener("pointermove", followPointer)
+    if (!on) return
+    pointerY = innerHeight / 2
+    document.addEventListener("pointermove", followPointer)
+    scrolling = setInterval(() => {
+      if (pointerY < 130) window.scrollBy(0, -16) // the sticky header takes the first 70px
+      else if (pointerY > innerHeight - 80) window.scrollBy(0, 16)
+    }, 16)
+  }
+
+  function makeSortable() {
+    if (!window.Sortable) return // The CDN is blocked: the arrow keys still work.
+    all("[data-list]").forEach((list) => {
+      if (window.Sortable.get(list)) return
+      let from
+      window.Sortable.create(list, {
+        group: list.dataset.section ? "items" : list.dataset.list,
+        handle: ".cl-handle",
+        draggable: "[data-row]",
+        // Native drag does not start on buttons in every browser.
+        forceFallback: true,
+        fallbackTolerance: 3,
+        emptyInsertThreshold: 40, // an empty section is a small target
+        animation: 150,
+        scroll: false, // keeps scrolling after leaving the edge; see edgeScroll
+        onChoose: (e) => (from = place(e.item)),
+        onStart: () => edgeScroll(true),
+        onEnd: (e) => {
+          edgeScroll(false)
+          if (e.from !== e.to || e.oldDraggableIndex !== e.newDraggableIndex) move(e.item, from)
+        },
+      })
+    })
+  }
 
   // ── Events ────────────────────────────────────────────────────────────────
 
@@ -166,16 +260,15 @@
     } else if (button && button.formNoValidate) {
       saveAll(button.closest("[data-row]"))
       remove(button)
-    } else if (button && button.formAction.includes("/move/")) {
-      saveAll()
-      move(button)
     } else {
       saveAll()
     }
   })
 
+  editor.addEventListener("keydown", moveWithKeyboard)
+
   // Going to another page waits for what is being saved, so it shows there.
-  const isBusy = () => sending.size || unsaved().length
+  const isBusy = () => sending.size || moves.length || unsaved().length
 
   document.addEventListener("click", (e) => {
     const link = e.target.closest("a[href]")
@@ -196,6 +289,9 @@
 
   window.addEventListener("beforeunload", (e) => {
     const pending = all("form").some((form) => isChanged(form) && !sending.has(form))
-    if (pending && !changingLanguage) e.preventDefault()
+    // One move is on its way (keepalive); the ones behind it would not be sent.
+    if ((pending || moves.length > 1) && !changingLanguage) e.preventDefault()
   })
+
+  makeSortable()
 })()

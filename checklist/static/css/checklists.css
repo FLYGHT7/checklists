@@ -19,10 +19,15 @@
 [data-bs-theme="dark"] .cl-result-pass td, [data-bs-theme="dark"] .cl-result-fail td,
 [data-bs-theme="dark"] .cl-result-na td { color: #212529; }
 .cl-link { flex: 1 1 14rem; width: auto; }
+.cl-handle { cursor: grab; touch-action: none; }
 .cl-row > .form-control { min-width: 0; }
 @media (max-width: 575.98px) { #checklistEditor .cl-row > .form-control { flex-basis: 10.5rem; } }
+/* Smooth scrolling would slow down the automatic scroll while dragging. */
+html:has(#checklistEditor) { scroll-behavior: auto; }
+.cl-items { min-height: 2.5rem; }
 /* Keep focused and moved rows clear of the sticky header and the status. */
 #checklistEditor [data-row], #checklistEditor .form-control, #checklistEditor .btn { scroll-margin: 6rem 0 4rem; }
 .cl-status { position: sticky; bottom: .75rem; z-index: 5; width: fit-content; margin: 0 auto; padding: .35rem .9rem; border-radius: 1rem; background: #1d3a0f; color: #fff; }
 .cl-status:empty { display: none; }
 .cl-status.is-error { background: #842029; }
+.sortable-ghost { opacity: .4; }
