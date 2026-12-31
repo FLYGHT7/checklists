@@ -48,10 +48,10 @@
           <th scope="col">Id</th>
           <th scope="col">{% trans_tag "Description" %}</th>
           <th scope="col">{% trans_tag "Pass, Fail or N/A" %}</th>
-          <th scope="col">{% trans_tag "Remarks" %}</th>
+          <th scope="col" class="cl-remarks-col">{% trans_tag "Remarks" %}</th>
         </tr>
         {% for item in group.items %}
-        <tr class="cl-result-{{ item.result|default:'pending' }}">
+        <tr class="cl-item cl-result-{{ item.result|default:'pending' }}">
           <td class="cl-num">{{ item.number }}</td>
           <td>{{ item.description }}</td>
           <td class="text-center">
@@ -68,7 +68,7 @@
           </td>
           <td>
             {% if editable %}
-            <textarea name="remarks_{{ item.id }}" rows="1" maxlength="2000" class="form-control form-control-sm" aria-label="{% trans_tag 'Remarks' %} {{ item.number }}">{{ item.remarks }}</textarea>
+            <textarea name="remarks_{{ item.id }}" rows="2" maxlength="2000" class="form-control form-control-sm cl-remarks" placeholder="{% trans_tag 'Remarks' %}" aria-label="{% trans_tag 'Remarks' %} {{ item.number }}">{{ item.remarks }}</textarea>
             {% else %}{{ item.remarks|default:"—" }}{% endif %}
           </td>
         </tr>
