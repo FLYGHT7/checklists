@@ -878,12 +878,21 @@ class ChecklistRunViewTests(TestCase):
         self.run.refresh_from_db()
         self.assertEqual(self.run.status, 'in_progress')
 
-    def test_header_values_come_before_the_first_section(self):
-        """Issue #34: a <thead> is drawn first wherever it is in the table."""
-        html = self.client.get(self.url).content.decode()
-        self.assertNotIn('<thead', html)
-        self.assertLess(html.index('Procedure Name'), html.index('1. Criteria'))
-        self.assertLess(html.index('1. Criteria'), html.index('scope="col"'))
+    def test_save_changes_only_what_was_sent(self):
+        """Two people can fill in the same run (issue #67)."""
+        first, second = self.run.items.all()
+        self.client.post(self.url, {f'result_{first.id}': 'pass', f'remarks_{second.id}': 'theirs'})
+        self.client.post(self.url, {f'remarks_{first.id}': 'mine'})
+        self.assertEqual(
+            list(self.run.items.values_list('result', 'remarks')), [('pass', 'mine'), ('', 'theirs')]
+        )
+
+    def test_remarks_with_line_breaks_are_not_cut(self):
+        item = self.run.items.first()
+        text = 'x\n' * (svc.MAX_REMARKS // 2)
+        self.client.post(self.url, {f'remarks_{item.id}': text.replace('\n', '\r\n')})
+        item.refresh_from_db()
+        self.assertEqual(item.remarks, text)
 
     def test_rename_run(self):
         """Issue #70: anyone who can fill in the run, until it is completed."""
@@ -901,6 +910,13 @@ class ChecklistRunViewTests(TestCase):
         self.run.refresh_from_db()
         self.assertEqual((self.run.name, self.run.status), ('SKBO', 'in_progress'))
         self.assertEqual(self.run.summary()['pass'], 2)
+
+    def test_header_values_come_before_the_first_section(self):
+        """Issue #34: a <thead> is drawn first wherever it is in the table."""
+        html = self.client.get(self.url).content.decode()
+        self.assertNotIn('<thead', html)
+        self.assertLess(html.index('Procedure Name'), html.index('1. Criteria'))
+        self.assertLess(html.index('1. Criteria'), html.index('scope="col"'))
 
     def test_complete_with_pending_items_is_refused(self):
         data = self.payload(action='complete')

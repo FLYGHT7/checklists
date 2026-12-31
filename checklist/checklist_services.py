@@ -84,16 +84,23 @@ def start_run(checklist, user, name, header_values=None):
     return run
 
 
+@transaction.atomic
 def save_run_results(run, data):
-    """data: {run_item_id: (result, remarks)}. Unknown ids / bad results are ignored."""
-    items = {i.id: i for i in run.items.all()}
+    """data: {run_item_id: (result, remarks)}. None leaves that value as it is.
+
+    Unknown ids / bad results are ignored.
+    """
+    items = {i.id: i for i in run.items.select_for_update()}
     changed = []
     for item_id, (result, remarks) in data.items():
         item = items.get(item_id)
-        if item is None:
+        if item is None or (result is None and remarks is None):
             continue
-        item.result = result if result in VALID_RESULTS else ''
-        item.remarks = (remarks or '')[:MAX_REMARKS]
+        if result is not None:
+            item.result = result if result in VALID_RESULTS else ''
+        if remarks is not None:
+            # Browsers send line breaks as two characters but count them as one.
+            item.remarks = remarks.replace('\r\n', '\n')[:MAX_REMARKS]
         changed.append(item)
     if changed:
         ChecklistRunItem.objects.bulk_update(changed, ['result', 'remarks'])

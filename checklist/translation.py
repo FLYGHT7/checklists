@@ -1006,6 +1006,7 @@ TRANSLATIONS_ES = {
     "Drag to reorder, or press the up and down arrow keys": "Arrastra para reordenar, o usa las flechas arriba y abajo",
     "Saving…": "Guardando…",
     "Someone else deleted this. Copy your text before you leave the page.": "Otra persona eliminó esto. Copia tu texto antes de salir de la página.",
+    "This run was completed or you can no longer edit it. Copy your text before you leave the page.": "Esta ejecución se completó o ya no puedes editarla. Copia tu texto antes de salir de la página.",
     "This field cannot be empty. It was not saved.": "Este campo no puede quedar vacío. No se guardó.",
 }
 

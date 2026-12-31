@@ -474,13 +474,10 @@ def checklist_run_detail(request, run_id):
     if request.method == 'POST':
         if not can_run or run.status != 'in_progress':
             _deny(request, "You don't have permission to edit this run")
-        data = {}
-        for item in run.items.all():
-            data[item.id] = (
-                request.POST.get(f'result_{item.id}', ''),
-                request.POST.get(f'remarks_{item.id}', ''),
-            )
-        svc.save_run_results(run, data)
+        svc.save_run_results(run, {
+            item.id: (request.POST.get(f'result_{item.id}'), request.POST.get(f'remarks_{item.id}'))
+            for item in run.items.all()
+        })
         name_form = RunNameForm(request.POST) if 'name' in request.POST else None
         if name_form and not name_form.is_valid():
             messages.error(request, _first_error(name_form))
