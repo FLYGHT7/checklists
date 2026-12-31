@@ -760,6 +760,9 @@ class ChecklistServiceTests(TestCase):
         run = svc.start_run(make_checklist(self.owner), self.owner, 'r', {})
         with self.assertRaises(ValueError):
             svc.complete_run(run)
+        svc.save_run_results(run, {i.id: ('fail', ' ') for i in run.items.all()})
+        with self.assertRaises(ValueError):  # Fail needs a remark
+            svc.complete_run(run)
         svc.save_run_results(run, {i.id: ('pass', '') for i in run.items.all()})
         svc.complete_run(run)
         run.refresh_from_db()
@@ -927,6 +930,21 @@ class ChecklistRunViewTests(TestCase):
         self.run.refresh_from_db()
         self.assertEqual(self.run.status, 'in_progress')
         self.assertContains(response, 'Every question needs a result')
+
+    def test_partial_and_fail_need_a_remark_to_complete(self):
+        """Issue #69. The answers are saved anyway."""
+        Checklist.objects.filter(pk=self.checklist.pk).update(allow_partial=True)
+        first, second = self.run.items.all()
+        for result in ('partial', 'fail'):
+            with self.subTest(result=result):
+                response = self.client.post(self.url, {
+                    'action': 'complete', f'result_{first.id}': 'pass', f'result_{second.id}': result,
+                }, follow=True)
+                self.assertContains(response, 'need a remark. Missing in: 1.2<')
+                self.assertEqual(list(self.run.items.values_list('result', flat=True)), ['pass', result])
+        self.client.post(self.url, {'action': 'complete', f'remarks_{second.id}': 'why'})
+        self.run.refresh_from_db()
+        self.assertEqual(self.run.status, 'completed')
 
     def test_partially_pass_is_a_setting_of_the_checklist(self):
         """Issue #33: off by default, and a run that already uses it keeps it."""

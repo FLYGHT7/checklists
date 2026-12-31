@@ -492,7 +492,12 @@ def checklist_run_detail(request, run_id):
             try:
                 svc.complete_run(run)
             except ValueError:
-                messages.error(request, _t(request, 'Every question needs a result before completing'))
+                if run.items.filter(result='').exists():
+                    messages.error(request, _t(request, 'Every question needs a result before completing'))
+                missing = svc.missing_remarks(run)
+                if missing:
+                    text = _t(request, 'Fail and Partially Pass need a remark. Missing in:')
+                    messages.error(request, f"{text} {', '.join(missing)}")
             else:
                 messages.success(request, _t(request, 'Run completed'))
         else:

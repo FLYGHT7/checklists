@@ -14,6 +14,7 @@ from .translation import translate
 
 DEFAULT_HEADER_FIELDS = ['Procedure Name', 'Airport', 'Minima Lines']
 VALID_RESULTS = {'', 'pass', 'partial', 'fail', 'na'}
+RESULTS_WITH_REMARK = ('partial', 'fail')
 MAX_REMARKS = 2000
 MAX_HEADER_VALUE = 255
 
@@ -113,10 +114,17 @@ def save_run_results(run, data):
     return not refused
 
 
+def missing_remarks(run):
+    """Numbers of the items whose result needs a remark and have none."""
+    return [i.number for i in run.items.filter(result__in=RESULTS_WITH_REMARK) if not i.remarks.strip()]
+
+
 @transaction.atomic
 def complete_run(run):
     if run.items.filter(result='').exists():
         raise ValueError('Run has pending items')
+    if missing_remarks(run):
+        raise ValueError('Run has items without a remark')
     run.status = 'completed'
     run.completed_at = timezone.now()
     run.save(update_fields=['status', 'completed_at', 'updated_at'])

@@ -60,6 +60,10 @@ textarea.cl-remarks { field-sizing: content; min-height: 3.5rem; }
 .cl-item .btn-check:checked + .cl-answer-partial { background: #8a5a00; border-color: #8a5a00; }
 .cl-item .btn-check:checked + .cl-answer-fail { background: #b3261e; border-color: #b3261e; }
 .cl-item .btn-check:checked + .cl-answer-na { background: #495057; border-color: #495057; }
+/* Fail and Partially Pass need a remark. The box is empty while its placeholder shows. */
+.cl-remark-needed { display: none; margin-top: .25rem; font-size: .8rem; color: #842029; }
+.cl-item:has([value="fail"]:checked, [value="partial"]:checked) .cl-remarks:placeholder-shown { border-color: #b3261e; box-shadow: 0 0 0 1px #b3261e; }
+.cl-item:has([value="fail"]:checked, [value="partial"]:checked) .cl-remarks:placeholder-shown + .cl-remark-needed { display: block; }
 .cl-filter { border: 1px solid transparent; font-size: .8rem; padding: .45rem .65rem; }
 .cl-filter.text-bg-light { border-color: #adb5bd; }
 .cl-filter[aria-pressed="true"] { outline: 2px solid var(--bs-body-color); outline-offset: 1px; }
