@@ -12,13 +12,19 @@
 <div class="container cl-page">
   <p class="mb-2"><a href="{% url 'checklist_detail' checklist.id %}">&larr; {{ checklist.title }}</a></p>
   <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
-    <div>
+    <div class="flex-grow-1">
+      {% if editable %}
+      <h1 class="h3 mb-2 cl-run-name">#{{ run.sequence }} <input type="text" form="runForm" name="name" id="runName" value="{{ run.name }}" required maxlength="255" autocomplete="off" class="form-control" aria-label="{% trans_tag 'Run name / ID' %}"></h1>
+      {% else %}
       <h1 class="h3 mb-1">#{{ run.sequence }} {{ run.name }}</h1>
+      {% endif %}
+      <div id="runStats">
       {% if run.status == 'completed' %}<span class="badge text-bg-success">{% trans_tag "Completed" %}</span>{% else %}<span class="badge text-bg-warning">{% trans_tag "In progress" %}</span>{% endif %}
       <span class="badge cl-pass">{% trans_tag "Pass" %} {{ stats.pass }}</span>
       <span class="badge cl-fail">{% trans_tag "Fail" %} {{ stats.fail }}</span>
       <span class="badge cl-na">{% trans_tag "N/A" %} {{ stats.na }}</span>
       <span class="badge text-bg-light border">{% trans_tag "Pending" %} {{ stats.pending }}</span>
+      </div>
     </div>
     <div class="d-flex flex-wrap gap-2">
       <a href="{% url 'checklist_run_export' run.id %}" class="btn btn-outline-success"><i class="bi bi-file-earmark-excel me-1" aria-hidden="true"></i>{% trans_tag "Export Excel" %}</a>
@@ -32,7 +38,7 @@
   </div>
   {% include 'checklists/_messages.html' %}
 
-  <form method="post">
+  <form method="post" action="{% url 'checklist_run_detail' run.id %}" id="runForm" autocomplete="off">
     {% csrf_token %}
     <table class="table cl-table cl-run-table">
       <tbody>
@@ -40,19 +46,18 @@
         <tr class="cl-header-row"><th colspan="2" class="text-end">{{ hv.label }}</th><td colspan="2">{{ hv.value|default:"—" }}</td></tr>
         {% endfor %}
       </tbody>
-            {% for group in groups %}
-      <thead>
+      {% for group in groups %}
+      {# Not a <thead>: browsers draw the first one above everything else in the table (issue #34). #}
+      <tbody>
         <tr class="cl-section-row"><th colspan="4">{{ group.no }}. {{ group.title }}</th></tr>
         <tr class="cl-col-head">
           <th scope="col">Id</th>
           <th scope="col">{% trans_tag "Description" %}</th>
           <th scope="col">{% trans_tag "Pass, Fail or N/A" %}</th>
-          <th scope="col">{% trans_tag "Remarks" %}</th>
+          <th scope="col" class="cl-remarks-col">{% trans_tag "Remarks" %}</th>
         </tr>
-      </thead>
-      <tbody>
         {% for item in group.items %}
-        <tr class="cl-result-{{ item.result|default:'pending' }}">
+        <tr id="item-{{ item.id }}" class="cl-item cl-result-{{ item.result|default:'pending' }}">
           <td class="cl-num">{{ item.number }}</td>
           <td>{{ item.description }}</td>
           <td class="text-center">
@@ -69,7 +74,7 @@
           </td>
           <td>
             {% if editable %}
-            <textarea name="remarks_{{ item.id }}" rows="1" maxlength="2000" class="form-control form-control-sm" aria-label="{% trans_tag 'Remarks' %} {{ item.number }}">{{ item.remarks }}</textarea>
+            <textarea name="remarks_{{ item.id }}" id="remarks-{{ item.id }}" rows="2" maxlength="2000" class="form-control form-control-sm cl-remarks" placeholder="{% trans_tag 'Remarks' %}" aria-label="{% trans_tag 'Remarks' %} {{ item.number }}">{{ item.remarks }}</textarea>
             {% else %}{{ item.remarks|default:"—" }}{% endif %}
           </td>
         </tr>
@@ -84,5 +89,18 @@
     </div>
     {% endif %}
   </form>
+  {% if editable %}
+  <p id="saveStatus" class="cl-status" role="status"
+     data-saving="{% trans_tag 'Saving…' %}"
+     data-saved="{% trans_tag 'All changes saved' %}"
+     data-failed="{% trans_tag 'Could not save, but nothing was lost. Check the connection and try again.' %}"
+     data-gone="{% trans_tag 'Someone else deleted this. Copy your text before you leave the page.' %}"
+     data-locked="{% trans_tag 'This run was completed or you can no longer edit it. Copy your text before you leave the page.' %}"
+     data-empty="{% trans_tag 'This field cannot be empty. It was not saved.' %}"></p>
+  {% endif %}
 </div>
+{% endblock %}
+
+{% block scripts %}
+{% if editable %}<script src="{% static 'js/run-autosave.js' %}?v={% now 'U' %}"></script>{% endif %}
 {% endblock %}

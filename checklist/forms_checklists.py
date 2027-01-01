@@ -80,9 +80,11 @@ class ChecklistShareForm(forms.Form):
         self.fields['user_email'].widget.attrs['aria-label'] = translate('User email', _lang())
 
 
-class StartRunForm(forms.Form):
+class RunNameForm(forms.Form):
     name = forms.CharField(max_length=255, widget=forms.TextInput(attrs={'class': 'form-control'}))
 
+
+class StartRunForm(RunNameForm):
     def __init__(self, checklist, *args, **kwargs):
         super().__init__(*args, **kwargs)
         lang = _lang()

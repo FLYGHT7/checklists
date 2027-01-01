@@ -26,8 +26,22 @@
 html:has(#checklistEditor) { scroll-behavior: auto; }
 .cl-items { min-height: 2.5rem; }
 /* Keep focused and moved rows clear of the sticky header and the status. */
-#checklistEditor [data-row], #checklistEditor .form-control, #checklistEditor .btn { scroll-margin: 6rem 0 4rem; }
+#checklistEditor [data-row], #checklistEditor .form-control, #checklistEditor .btn, #runForm .form-control, #runForm .btn-check { scroll-margin: 6rem 0 4rem; }
 .cl-status { position: sticky; bottom: .75rem; z-index: 5; width: fit-content; margin: 0 auto; padding: .35rem .9rem; border-radius: 1rem; background: #1d3a0f; color: #fff; }
 .cl-status:empty { display: none; }
 .cl-status.is-error { background: #842029; }
 .sortable-ghost { opacity: .4; }
+.cl-run-name { display: flex; align-items: center; gap: .5rem; }
+.cl-run-name > .form-control { font: inherit; max-width: 36rem; padding-block: .15rem; }
+.cl-remarks-col { width: 38%; }
+textarea.cl-remarks { field-sizing: content; min-height: 3.5rem; }
+/* On a phone each question takes three lines: text, answer and remarks. */
+@media (max-width: 767.98px) {
+  .cl-run-table, .cl-run-table tbody, .cl-run-table .cl-section-row, .cl-run-table .cl-section-row th { display: block; }
+  .cl-run-table .cl-col-head { display: none; }
+  .cl-run-table .cl-header-row { display: grid; grid-template-columns: 2fr 3fr; }
+  .cl-run-table .cl-item { display: grid; grid-template-columns: auto 1fr; }
+  .cl-run-table .cl-item td { border-bottom: 0; }
+  .cl-run-table .cl-item td:nth-child(n+3) { grid-column: 1 / -1; text-align: start !important; }
+  .cl-run-table .cl-item td:last-child { border-bottom-width: 1px; }
+}

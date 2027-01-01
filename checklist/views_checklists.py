@@ -10,8 +10,8 @@ from django.views.decorators.http import require_POST
 
 from . import checklist_services as svc
 from .forms_checklists import (
-    ChecklistForm, ChecklistShareForm, ChecklistShareLinkForm, HeaderFieldForm, ItemForm, SectionForm,
-    StartRunForm,
+    ChecklistForm, ChecklistShareForm, ChecklistShareLinkForm, HeaderFieldForm, ItemForm, RunNameForm,
+    SectionForm, StartRunForm,
 )
 from .models import (
     Checklist, ChecklistHeaderField, ChecklistItem, ChecklistPermission, ChecklistRun,
@@ -474,13 +474,17 @@ def checklist_run_detail(request, run_id):
     if request.method == 'POST':
         if not can_run or run.status != 'in_progress':
             _deny(request, "You don't have permission to edit this run")
-        data = {}
-        for item in run.items.all():
-            data[item.id] = (
-                request.POST.get(f'result_{item.id}', ''),
-                request.POST.get(f'remarks_{item.id}', ''),
-            )
-        svc.save_run_results(run, data)
+        svc.save_run_results(run, {
+            item.id: (request.POST.get(f'result_{item.id}'), request.POST.get(f'remarks_{item.id}'))
+            for item in run.items.all()
+        })
+        name_form = RunNameForm(request.POST) if 'name' in request.POST else None
+        if name_form and not name_form.is_valid():
+            messages.error(request, _first_error(name_form))
+            return redirect('checklist_run_detail', run_id=run.id)
+        if name_form:
+            run.name = name_form.cleaned_data['name']
+            run.save(update_fields=['name', 'updated_at'])
         if request.POST.get('action') == 'complete':
             try:
                 svc.complete_run(run)
