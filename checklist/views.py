@@ -26,6 +26,7 @@ from django.contrib.auth.models import User
 from django.urls import reverse, reverse_lazy
 
 logger = logging.getLogger(__name__)
+from .middleware import ALLOWED_LANGUAGES, LANGUAGE_COOKIE
 from .translation import translate
 from .models import (
     TodoList, Task, GForm, GQuestion, GOption, GResponse, GAnswer, GSelectedOption,
@@ -166,7 +167,7 @@ def todo_list_stats(request, list_id):
 
 def _send_verification_email(request, user, ev):
     """Send branded HTML verification email. Silently logs on SMTP failure."""
-    lang = request.session.get('language', 'es')
+    lang = getattr(request, 'LANGUAGE_CODE', 'es')
     verify_url = request.build_absolute_uri(
         reverse('verify_email', kwargs={'token': ev.token})
     )
@@ -2302,36 +2303,15 @@ def gform_remove_shared(request, form_id):
     return redirect('gform_list')
 
 def change_language(request):
-    """
-    Vista para cambiar el idioma de la aplicación
-    """
-    from django.http import HttpResponseRedirect
-    import logging
-    
-    # Configurar logging
-    logger = logging.getLogger(__name__)
-    
-    language = request.POST.get('language', 'es')
+    """Store the chosen language and go back to the page the user was on."""
     next_url = request.POST.get('next', '/')
-    
-    # Guardar el idioma en la sesión
-    request.session['language'] = language
-    
-    # Forzar que la sesión se guarde inmediatamente
-    request.session.modified = True
-    
-    # Imprimir para depuración
-    logger.debug(f"change_language: Cambiando idioma a {language}, redirigiendo a {next_url}")
-    logger.debug(f"change_language: Cambiando idioma a {language}, redirigiendo a {next_url}")
-    
-    # Establecer también en el contexto global
-    from django.utils import translation
-    translation.activate(language)
-    
-    # Añadir el idioma como cookie
-    response = HttpResponseRedirect(next_url)
-    response.set_cookie('django_language', language, max_age=60*60*24*365)
-    
+    if not url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
+        next_url = '/'
+    response = redirect(next_url)
+    language = request.POST.get('language')
+    if language in ALLOWED_LANGUAGES:
+        request.session['language'] = language
+        response.set_cookie(LANGUAGE_COOKIE, language, max_age=60*60*24*365, samesite='Lax')
     return response
 
 # ── Settings views ────────────────────────────────────────────────────────────

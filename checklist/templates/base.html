@@ -213,9 +213,9 @@
                {% endif %}
              </a>
              <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="languageDropdown">
-               <form action="{% url 'change_language' %}" method="post" id="language-form-es">
+               <form action="{% url 'change_language' %}" method="post" data-language-form id="language-form-es">
                  {% csrf_token %}
-                 <input name="next" type="hidden" value="{{ request.path }}">
+                 <input name="next" type="hidden" value="{{ request.get_full_path }}">
                  <input name="language" type="hidden" value="es">
                  <li>
                    <button type="submit" class="dropdown-item {% if LANGUAGE_CODE == 'es' %}active{% endif %}">
@@ -224,9 +224,9 @@
                    </button>
                  </li>
                </form>
-               <form action="{% url 'change_language' %}" method="post" id="language-form-en">
+               <form action="{% url 'change_language' %}" method="post" data-language-form id="language-form-en">
                  {% csrf_token %}
-                 <input name="next" type="hidden" value="{{ request.path }}">
+                 <input name="next" type="hidden" value="{{ request.get_full_path }}">
                  <input name="language" type="hidden" value="en">
                  <li>
                    <button type="submit" class="dropdown-item {% if LANGUAGE_CODE == 'en' %}active{% endif %}">
@@ -342,17 +342,17 @@
          <!-- Selector de idioma para móvil -->
          <div class="language-selector-mobile d-lg-none">
            <div class="btn-group w-100" role="group" aria-label="{% trans_tag 'Language selector' %}">
-             <form action="{% url 'change_language' %}" method="post" class="w-50">
+             <form action="{% url 'change_language' %}" method="post" data-language-form class="w-50">
                {% csrf_token %}
-               <input name="next" type="hidden" value="{{ request.path }}">
+               <input name="next" type="hidden" value="{{ request.get_full_path }}">
                <input name="language" type="hidden" value="es">
                <button type="submit" class="btn w-100 {% if LANGUAGE_CODE == 'es' %}btn-primary{% else %}btn-outline-light{% endif %}">
                  <i class="flag-icon bi bi-globe-americas me-1" aria-hidden="true"></i>ES
                </button>
              </form>
-             <form action="{% url 'change_language' %}" method="post" class="w-50">
+             <form action="{% url 'change_language' %}" method="post" data-language-form class="w-50">
                {% csrf_token %}
-               <input name="next" type="hidden" value="{{ request.path }}">
+               <input name="next" type="hidden" value="{{ request.get_full_path }}">
                <input name="language" type="hidden" value="en">
                <button type="submit" class="btn w-100 {% if LANGUAGE_CODE == 'en' %}btn-primary{% else %}btn-outline-light{% endif %}">
                  <i class="flag-icon bi bi-globe-americas me-1" aria-hidden="true"></i>EN
@@ -445,6 +445,7 @@
  <!-- Dark Mode JS -->
  <script src="{% static 'js/darkmode-toggle.js' %}"></script>
  <script src="{% static 'js/inline-actions.js' %}"></script>
+ <script src="{% static 'js/language-draft.js' %}"></script>
  
  {% if debug %}
  <!-- Debug: language info -->
