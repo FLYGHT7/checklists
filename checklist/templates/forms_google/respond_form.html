@@ -9,6 +9,8 @@
 <link rel="stylesheet" href="{% static 'css/forms_shared.css' %}?v={% now 'U' %}">
 {% endblock %}
 
+{% block header %}{% endblock %}
+
 {% block content %}
 <section class="fs-page py-4">
   <div class="container">
@@ -190,9 +192,13 @@
         {% endfor %}
 
         <div class="fs-form-footer">
-          <a href="{% url 'gform_list' %}" class="fs-back-link">
-            <i class="bi bi-arrow-left"></i>{% trans_tag "Back" %}
-          </a>
+          <div>
+            {% if can_edit %}
+            <a href="{% url 'gform_edit' form_id=gform.id %}" class="fs-back-link">
+              <i class="bi bi-arrow-left"></i>{% trans_tag "Back to Edit" %}
+            </a>
+            {% endif %}
+          </div>
           <button type="submit" class="fs-submit-btn">
             <i class="bi bi-send"></i>{% trans_tag "Submit Response" %}
           </button>

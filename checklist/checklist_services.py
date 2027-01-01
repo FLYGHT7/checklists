@@ -126,21 +126,18 @@ def _siblings(obj):
 
 
 @transaction.atomic
-def move(obj, direction):
-    """Swap with the previous ('up') or next ('down') sibling, then renormalize."""
-    if direction not in ('up', 'down'):
-        return
-    ordered = list(_siblings(obj).order_by('position', 'id'))
-    index = next((i for i, o in enumerate(ordered) if o.pk == obj.pk), None)
-    if index is None:
-        return
-    target = index - 1 if direction == 'up' else index + 1
-    if 0 <= target < len(ordered):
-        ordered[index], ordered[target] = ordered[target], ordered[index]
-    for pos, o in enumerate(ordered):
-        if o.position != pos:
-            o.position = pos
-            o.save(update_fields=['position'])
+def move(obj, position, section=None):
+    """Put ``obj`` at ``position`` among its siblings. An item can also change ``section``."""
+    checklist_id = obj.section.checklist_id if isinstance(obj, ChecklistItem) else obj.checklist_id
+    Checklist.objects.select_for_update().get(pk=checklist_id)  # one move at a time
+    if section is not None:
+        obj.section = section
+        obj.save(update_fields=['section'])
+    siblings = list(_siblings(obj).exclude(pk=obj.pk))
+    siblings.insert(max(0, min(position, len(siblings))), obj)
+    for index, sibling in enumerate(siblings):
+        sibling.position = index
+    type(obj).objects.bulk_update(siblings, ['position'])
 
 
 def next_position(queryset):

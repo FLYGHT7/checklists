@@ -335,7 +335,7 @@ TRANSLATIONS_ES = {
     # Traducciones para shared_link_expired.html
     "Link expired": "Enlace expirado",
     "The link you used has expired or is no longer valid": "El enlace que has utilizado ha expirado o ya no es válido",
-    "Please contact the person who shared this form with you to get a new access link.": "Por favor, contacta con la persona que te compartió este formulario para obtener un nuevo enlace de acceso.",
+    "Please contact the person who shared it with you to get a new access link.": "Por favor, contacta con la persona que te lo compartió para obtener un nuevo enlace de acceso.",
     "Back to home": "Volver al inicio",
     # Traducciones para create_form.html
     "Create Form": "Crear Formulario",
@@ -929,15 +929,13 @@ TRANSLATIONS_ES = {
     "Create": "Crear",
     "Delete section": "Eliminar sección",
     "Edit checklist": "Editar checklist",
-    "Editor can change the checklist and its runs. Runner can start and fill runs. Viewer can only read.": "El editor puede cambiar el checklist y sus ejecuciones. El ejecutor puede iniciar y llenar ejecuciones. El lector solo puede leer.",
+    "Editor can change the checklist and its runs. Runner can start and fill runs. Viewer can only read.": "El editor puede cambiar el checklist y sus ejecuciones. El ejecutor puede iniciar y llenar ejecuciones. El visualizador solo puede leer.",
     "Export Excel": "Exportar a Excel",
     "Header field": "Campo de cabecera",
     "Header fields": "Campos de cabecera",
     "In progress": "En progreso",
     "Audit question": "Pregunta de auditoría",
     "Make my own copy": "Hacer mi propia copia",
-    "Move down": "Mover abajo",
-    "Move up": "Mover arriba",
     "My checklists": "Mis checklists",
     "New checklist": "Nuevo checklist",
     "New checklists start with the header fields Procedure Name, Airport and Minima Lines. You can change them next.": "Los checklists nuevos empiezan con los campos de cabecera Procedure Name, Airport y Minima Lines. Puedes cambiarlos después.",
@@ -987,6 +985,28 @@ TRANSLATIONS_ES = {
     # Todo list rename (issue #28)
     "Rename list": "Renombrar lista",
     "Rename": "Renombrar",
+    # Sharing (issues #39, #53, #55 and #64)
+    "Anyone who opens the link and signs in gets this access. Deleting a link does not remove the people who already used it.": "Quien abra el enlace e inicie sesión obtiene este acceso. Eliminar un enlace no quita a las personas que ya lo usaron.",
+    "Anyone with the link can edit the form (requires signing in)": "Cualquiera con el enlace puede editar el formulario (requiere iniciar sesión)",
+    "Anyone with the link can respond to the form without signing in": "Cualquiera con el enlace puede responder el formulario sin iniciar sesión",
+    "Anyone with the link can view the form but cannot respond or edit": "Cualquiera con el enlace puede ver el formulario, pero no responder ni editar",
+    "Delete link": "Eliminar enlace",
+    "Expires": "Expira el",
+    "Manage user permissions and generate share links for": "Gestiona los permisos de los usuarios y crea enlaces para compartir",
+    "Not available": "No disponible",
+    "Remove permission": "Quitar permiso",
+    "Runner": "Ejecutor",
+    "Share links": "Enlaces para compartir",
+    "Share links allow anyone to access your form without an account. Set an expiration date for added security.": "Los enlaces permiten acceder a tu formulario sin una cuenta. Pon una fecha de expiración para mayor seguridad.",
+    "This checklist is now in your list": "Este checklist ya está en tu lista",
+    # Checklist editor (issues #30, #32, #63 and #73)
+    "All changes saved": "Todos los cambios guardados",
+    "Could not save, but nothing was lost. Check the connection and try again.": "No se pudo guardar, pero no se perdió nada. Revisa la conexión e inténtalo de nuevo.",
+    "Drag to reorder": "Arrastra para reordenar",
+    "Drag to reorder, or press the up and down arrow keys": "Arrastra para reordenar, o usa las flechas arriba y abajo",
+    "Saving…": "Guardando…",
+    "Someone else deleted this. Copy your text before you leave the page.": "Otra persona eliminó esto. Copia tu texto antes de salir de la página.",
+    "This field cannot be empty. It was not saved.": "Este campo no puede quedar vacío. No se guardó.",
 }
 
 def translate(text, language):

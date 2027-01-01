@@ -14,6 +14,7 @@
   <p><a href="{% url 'checklist_detail' checklist.id %}">&larr; {% trans_tag "Back" %}</a></p>
   {% include 'checklists/_messages.html' %}
 
+  <h2 class="h5">{% trans_tag "Users with access" %}</h2>
   <form method="post" action="{% url 'checklist_share_add' checklist.id %}" class="row g-2 mb-4">
     {% csrf_token %}
     <div class="col-md-6">{{ share_form.user_email }}</div>
@@ -25,7 +26,7 @@
   <ul class="list-group">
     {% for p in permissions %}
     <li class="list-group-item d-flex justify-content-between align-items-center">
-      <span>{{ p.user.username }} <span class="badge text-bg-secondary">{{ p.get_permission_type_display }}</span></span>
+      <span>{{ p.user.username }} <span class="badge text-bg-secondary">{% trans_tag p.get_permission_type_display %}</span></span>
       <form method="post" action="{% url 'checklist_share_remove' p.id %}">
         {% csrf_token %}
         <button type="submit" class="btn btn-sm btn-outline-danger">{% trans_tag "Remove" %}</button>
@@ -35,5 +36,50 @@
     <li class="list-group-item text-muted">{% trans_tag "Not shared with anyone." %}</li>
     {% endfor %}
   </ul>
+
+  <h2 class="h5 mt-4">{% trans_tag "Share links" %}</h2>
+  <form method="post" action="{% url 'checklist_link_add' checklist.id %}" class="row g-2 mb-2">
+    {% csrf_token %}
+    <div class="col-md-5">{{ link_form.permission_type }}</div>
+    <div class="col-md-4">{{ link_form.expires_in }}</div>
+    <div class="col-md-3"><button type="submit" class="btn btn-primary w-100">{% trans_tag "Create link" %}</button></div>
+  </form>
+  <p class="small text-muted">{% trans_tag "Anyone who opens the link and signs in gets this access. Deleting a link does not remove the people who already used it." %}</p>
+
+  <ul class="list-group">
+    {% for link in share_links %}
+    <li class="list-group-item">
+      <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
+        <span class="badge text-bg-secondary">{% trans_tag link.get_permission_type_display %}</span>
+        <span class="small {% if link.is_valid %}text-muted{% else %}text-danger{% endif %}">
+          {% if not link.expires_at %}{% trans_tag "Never expires" %}{% elif link.is_valid %}{% trans_tag "Expires on" %} {{ link.expires_at|date:"d/m/Y H:i" }}{% else %}{% trans_tag "Expired" %}{% endif %}
+        </span>
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        <input type="text" readonly class="form-control form-control-sm cl-link" id="link-{{ link.id }}" value="{{ request.scheme }}://{{ request.get_host }}{% url 'checklist_shared_link' link.token %}" aria-label="{% trans_tag 'Link' %}">
+        <button type="button" class="btn btn-sm btn-outline-primary" data-call="copyLink" data-arg="link-{{ link.id }}">{% trans_tag "Copy" %}</button>
+        <form method="post" action="{% url 'checklist_link_delete' link.id %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-sm btn-outline-danger">{% trans_tag "Delete" %}</button>
+        </form>
+      </div>
+    </li>
+    {% empty %}
+    <li class="list-group-item text-muted">{% trans_tag "No active links" %}</li>
+    {% endfor %}
+  </ul>
+  <p id="copy-status" class="small text-success mt-2" role="status"></p>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script nonce="{{ request.csp_nonce }}">
+  function copyLink(inputId) {
+    const input = document.getElementById(inputId);
+    input.select();
+    navigator.clipboard.writeText(input.value).then(function () {
+      document.getElementById('copy-status').textContent = '{% trans_tag "Link copied to clipboard" %}';
+    });
+  }
+</script>
 {% endblock %}

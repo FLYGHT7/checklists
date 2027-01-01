@@ -666,6 +666,7 @@
 
 {% block scripts %}
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.14.0/Sortable.min.js"></script>
+<script src="{% static 'js/keep-scroll.js' %}?v={% now 'U' %}"></script>
 <script nonce="{{ request.csp_nonce }}">
 document.addEventListener("DOMContentLoaded", () => {
   window.bootstrap = window.bootstrap || {}

@@ -2,7 +2,7 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import BadRequest, PermissionDenied
 from django.db.models import Count
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -10,13 +10,16 @@ from django.views.decorators.http import require_POST
 
 from . import checklist_services as svc
 from .forms_checklists import (
-    ChecklistForm, ChecklistShareForm, HeaderFieldForm, ItemForm, SectionForm, StartRunForm,
+    ChecklistForm, ChecklistShareForm, ChecklistShareLinkForm, HeaderFieldForm, ItemForm, SectionForm,
+    StartRunForm,
 )
 from .models import (
     Checklist, ChecklistHeaderField, ChecklistItem, ChecklistPermission, ChecklistRun,
-    ChecklistSection,
+    ChecklistSection, ChecklistShareLink,
 )
-from .views import _t
+from .views import _t, link_not_available, raise_permission
+
+CHECKLIST_LEVELS = ('viewer', 'runner', 'editor')
 
 
 def _deny(request, text):
@@ -183,6 +186,13 @@ def _back(checklist):
     return redirect('checklist_edit', checklist_id=checklist.id)
 
 
+def _number(request, name):
+    try:
+        return int(request.POST.get(name, ''))
+    except ValueError:
+        raise BadRequest(f'{name} must be a number')
+
+
 @login_required
 @require_POST
 def checklist_header_add(request, checklist_id):
@@ -229,9 +239,9 @@ def checklist_header_delete(request, header_id):
 
 @login_required
 @require_POST
-def checklist_header_move(request, header_id, direction):
+def checklist_header_move(request, header_id):
     header = _header(request, header_id)
-    svc.move(header, direction)
+    svc.move(header, _number(request, 'position'))
     return _back(header.checklist)
 
 
@@ -281,9 +291,9 @@ def checklist_section_delete(request, section_id):
 
 @login_required
 @require_POST
-def checklist_section_move(request, section_id, direction):
+def checklist_section_move(request, section_id):
     section = _section(request, section_id)
-    svc.move(section, direction)
+    svc.move(section, _number(request, 'position'))
     return _back(section.checklist)
 
 
@@ -333,9 +343,10 @@ def checklist_item_delete(request, item_id):
 
 @login_required
 @require_POST
-def checklist_item_move(request, item_id, direction):
+def checklist_item_move(request, item_id):
     item = _item(request, item_id)
-    svc.move(item, direction)
+    section = get_object_or_404(item.section.checklist.sections, id=_number(request, 'section'))
+    svc.move(item, _number(request, 'position'), section)
     return _back(item.section.checklist)
 
 
@@ -348,6 +359,8 @@ def checklist_share(request, checklist_id):
         'checklist': checklist,
         'permissions': checklist.permissions.select_related('user'),
         'share_form': ChecklistShareForm(),
+        'share_links': checklist.share_links.all(),
+        'link_form': ChecklistShareLinkForm(),
     })
 
 
@@ -384,6 +397,46 @@ def checklist_share_remove(request, permission_id):
     permission.delete()
     messages.success(request, _t(request, 'Permission removed'))
     return redirect('checklist_share', checklist_id=checklist_id)
+
+
+@login_required
+@require_POST
+def checklist_link_add(request, checklist_id):
+    checklist = _owned(request, checklist_id)
+    form = ChecklistShareLinkForm(request.POST)
+    if form.is_valid():
+        checklist.share_links.create(
+            permission_type=form.cleaned_data['permission_type'], expires_at=form.expires_at(),
+        )
+        messages.success(request, _t(request, 'Share link created successfully'))
+    else:
+        messages.error(request, _first_error(form))
+    return redirect('checklist_share', checklist_id=checklist.id)
+
+
+@login_required
+@require_POST
+def checklist_link_delete(request, link_id):
+    link = get_object_or_404(ChecklistShareLink.objects.select_related('checklist'), id=link_id)
+    if link.checklist.owner != request.user:
+        _deny(request, "Only the owner can do this")
+    link.delete()
+    messages.success(request, _t(request, 'Share link deleted successfully'))
+    return redirect('checklist_share', checklist_id=link.checklist_id)
+
+
+@login_required
+def checklist_shared_link(request, token):
+    """Signed-out visitors go through the login page and come back here."""
+    link = ChecklistShareLink.objects.select_related('checklist').filter(token=token).first()
+    if link is None or not link.is_valid():
+        return link_not_available(request, status=200 if link else 404)
+    checklist = link.checklist
+    if request.user != checklist.owner and raise_permission(
+        checklist.permissions, request.user, link.permission_type, CHECKLIST_LEVELS
+    ):
+        messages.success(request, _t(request, 'This checklist is now in your list'))
+    return redirect('checklist_detail', checklist_id=checklist.id)
 
 
 # ── Runs ──────────────────────────────────────────────────────────────────────
