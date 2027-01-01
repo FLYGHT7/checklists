@@ -16,7 +16,8 @@
 
   const all = (selector, root = editor) => [...root.querySelectorAll(selector)]
   const fields = (form) => [...form.elements].filter((f) => f.matches("input:not([type=hidden]), textarea"))
-  const isChanged = (form) => fields(form).some((f) => f.value !== f.defaultValue)
+  const isEdited = (f) => (f.type === "checkbox" ? f.checked !== f.defaultChecked : f.value !== f.defaultValue)
+  const isChanged = (form) => fields(form).some(isEdited)
   const unsaved = () => all("form[data-autosave]").filter(isChanged)
   const rows = (list) => all(":scope > [data-row]", list)
 
@@ -67,13 +68,14 @@
       empty.classList.add("is-invalid")
       throw Object.assign(new Error("empty"), { shown: status.dataset.empty })
     }
-    const sent = fields(form).map((f) => [f, f.value])
+    const sent = fields(form).map((f) => [f, f.value, f.checked])
     const button = form.querySelector("[formaction]")
     sending.add(form)
     try {
       await post(button ? button.formAction : form.action, new FormData(form))
-      sent.forEach(([field, value]) => {
+      sent.forEach(([field, value, checked]) => {
         field.defaultValue = value
+        field.defaultChecked = checked
         field.classList.remove("is-invalid")
       })
       failed.delete(form)

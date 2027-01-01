@@ -917,7 +917,6 @@ TRANSLATIONS_ES = {
     "Add header field": "Agregar campo de cabecera",
     "Add Audit Question": "Agregar pregunta de auditoría",
     "Add section": "Agregar sección",
-    "All items need Pass, Fail or N/A before completing": "Todos los ítems necesitan Aprobado, Reprobado o N/A antes de completar",
     "Checklist created": "Checklist creado",
     "Checklist deleted": "Checklist eliminado",
     "Checklist templates": "Plantillas de checklist",
@@ -1008,6 +1007,16 @@ TRANSLATIONS_ES = {
     "Someone else deleted this. Copy your text before you leave the page.": "Otra persona eliminó esto. Copia tu texto antes de salir de la página.",
     "This run was completed or you can no longer edit it. Copy your text before you leave the page.": "Esta ejecución se completó o ya no puedes editarla. Copia tu texto antes de salir de la página.",
     "This field cannot be empty. It was not saved.": "Este campo no puede quedar vacío. No se guardó.",
+    # Results of a run (issues #33, #37 and #69)
+    "All": "Todas",
+    "Allow Partially Pass as a result in the runs": "Permitir el resultado Parcial en las ejecuciones",
+    "Every question needs a result before completing": "Todas las preguntas necesitan un resultado antes de completar",
+    "Fail and Partially Pass need a remark. Missing in:": "Reprobado y Parcial necesitan una observación. Falta en:",
+    "No questions with this result.": "No hay preguntas con este resultado.",
+    "Partially Pass": "Parcial",
+    "Result": "Resultado",
+    "This checklist no longer allows Partially Pass. Choose another result.": "Este checklist ya no permite Parcial. Elige otro resultado.",
+    "Write a remark to complete the run": "Escribe una observación para completar la ejecución",
 }
 
 def translate(text, language):

@@ -66,7 +66,10 @@
       const fresh = page.getElementById(row.id)
       if (fresh) row.className = fresh.className
     })
-    document.getElementById("runStats").innerHTML = page.getElementById("runStats").innerHTML
+    document.querySelectorAll("#runStats [data-count]").forEach((count) => {
+      const fresh = page.querySelector(`#runStats [data-count="${count.dataset.count}"]`)
+      if (fresh) count.textContent = fresh.textContent
+    })
     document.title = page.title
   }
 

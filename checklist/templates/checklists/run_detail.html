@@ -18,12 +18,14 @@
       {% else %}
       <h1 class="h3 mb-1">#{{ run.sequence }} {{ run.name }}</h1>
       {% endif %}
-      <div id="runStats">
+      <div id="runStats" class="d-flex flex-wrap align-items-center gap-1">
       {% if run.status == 'completed' %}<span class="badge text-bg-success">{% trans_tag "Completed" %}</span>{% else %}<span class="badge text-bg-warning">{% trans_tag "In progress" %}</span>{% endif %}
-      <span class="badge cl-pass">{% trans_tag "Pass" %} {{ stats.pass }}</span>
-      <span class="badge cl-fail">{% trans_tag "Fail" %} {{ stats.fail }}</span>
-      <span class="badge cl-na">{% trans_tag "N/A" %} {{ stats.na }}</span>
-      <span class="badge text-bg-light border">{% trans_tag "Pending" %} {{ stats.pending }}</span>
+      <button type="button" class="badge cl-filter text-bg-light" data-filter="total" aria-pressed="true">{% trans_tag "All" %} <span data-count="total">{{ stats.total }}</span></button>
+      <button type="button" class="badge cl-filter cl-pass" data-filter="pass" aria-pressed="false">{% trans_tag "Pass" %} <span data-count="pass">{{ stats.pass }}</span></button>
+      {% if show_partial %}<button type="button" class="badge cl-filter cl-partial" data-filter="partial" aria-pressed="false">{% trans_tag "Partially Pass" %} <span data-count="partial">{{ stats.partial }}</span></button>{% endif %}
+      <button type="button" class="badge cl-filter cl-fail" data-filter="fail" aria-pressed="false">{% trans_tag "Fail" %} <span data-count="fail">{{ stats.fail }}</span></button>
+      <button type="button" class="badge cl-filter cl-na" data-filter="na" aria-pressed="false">{% trans_tag "N/A" %} <span data-count="na">{{ stats.na }}</span></button>
+      <button type="button" class="badge cl-filter text-bg-light" data-filter="pending" aria-pressed="false">{% trans_tag "Pending" %} <span data-count="pending">{{ stats.pending }}</span></button>
       </div>
     </div>
     <div class="d-flex flex-wrap gap-2">
@@ -48,33 +50,34 @@
       </tbody>
       {% for group in groups %}
       {# Not a <thead>: browsers draw the first one above everything else in the table (issue #34). #}
-      <tbody>
+      <tbody data-section>
         <tr class="cl-section-row"><th colspan="4">{{ group.no }}. {{ group.title }}</th></tr>
         <tr class="cl-col-head">
           <th scope="col">Id</th>
           <th scope="col">{% trans_tag "Description" %}</th>
-          <th scope="col">{% trans_tag "Pass, Fail or N/A" %}</th>
+          <th scope="col">{% if show_partial %}{% trans_tag "Result" %}{% else %}{% trans_tag "Pass, Fail or N/A" %}{% endif %}</th>
           <th scope="col" class="cl-remarks-col">{% trans_tag "Remarks" %}</th>
         </tr>
         {% for item in group.items %}
-        <tr id="item-{{ item.id }}" class="cl-item cl-result-{{ item.result|default:'pending' }}">
+        <tr id="item-{{ item.id }}" class="cl-item cl-result-{{ item.result|default:'pending' }}" data-result="{{ item.result|default:'pending' }}">
           <td class="cl-num">{{ item.number }}</td>
           <td>{{ item.description }}</td>
           <td class="text-center">
             {% if editable %}
             <div class="btn-group btn-group-sm" role="group" aria-label="{{ item.number }}">
-              {% for value, label in item.RESULT_CHOICES %}
+              {% for value, label in item.RESULT_CHOICES %}{% if value != 'partial' or show_partial %}
               <input type="radio" class="btn-check" name="result_{{ item.id }}" id="r{{ item.id }}{{ value }}" value="{{ value }}" {% if item.result == value %}checked{% endif %}>
-              <label class="btn btn-outline-secondary" for="r{{ item.id }}{{ value }}">{% if value == 'pass' %}{% trans_tag "Pass" %}{% elif value == 'fail' %}{% trans_tag "Fail" %}{% else %}{% trans_tag "N/A" %}{% endif %}</label>
-              {% endfor %}
+              <label class="btn btn-outline-secondary cl-answer-{{ value }}" for="r{{ item.id }}{{ value }}">{% trans_tag label %}</label>
+              {% endif %}{% endfor %}
             </div>
             {% else %}
-              {% if item.result == 'pass' %}{% trans_tag "Pass" %}{% elif item.result == 'fail' %}{% trans_tag "Fail" %}{% elif item.result == 'na' %}{% trans_tag "N/A" %}{% else %}—{% endif %}
+              {% if item.result %}{% trans_tag item.get_result_display %}{% else %}—{% endif %}
             {% endif %}
           </td>
           <td>
             {% if editable %}
             <textarea name="remarks_{{ item.id }}" id="remarks-{{ item.id }}" rows="2" maxlength="2000" class="form-control form-control-sm cl-remarks" placeholder="{% trans_tag 'Remarks' %}" aria-label="{% trans_tag 'Remarks' %} {{ item.number }}">{{ item.remarks }}</textarea>
+            <div class="cl-remark-needed">{% trans_tag "Write a remark to complete the run" %}</div>
             {% else %}{{ item.remarks|default:"—" }}{% endif %}
           </td>
         </tr>
@@ -82,6 +85,7 @@
       </tbody>
       {% endfor %}
     </table>
+    <p id="filterEmpty" class="text-muted" role="status" hidden>{% trans_tag "No questions with this result." %}</p>
     {% if editable %}
     <div class="d-flex gap-2">
       <button type="submit" name="action" value="save" class="btn btn-primary">{% trans_tag "Save progress" %}</button>
@@ -102,5 +106,6 @@
 {% endblock %}
 
 {% block scripts %}
+<script src="{% static 'js/run-filter.js' %}?v={% now 'U' %}"></script>
 {% if editable %}<script src="{% static 'js/run-autosave.js' %}?v={% now 'U' %}"></script>{% endif %}
 {% endblock %}

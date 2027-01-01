@@ -453,6 +453,7 @@ class Checklist(models.Model):
     description = models.TextField(blank=True, default='')
     owner = models.ForeignKey(User, on_delete=models.CASCADE, related_name='checklists')
     is_template = models.BooleanField(default=False, db_index=True)
+    allow_partial = models.BooleanField(default=False)
     source_template = models.ForeignKey(
         'self', null=True, blank=True, on_delete=models.SET_NULL, related_name='copies'
     )
@@ -581,17 +582,22 @@ class ChecklistRun(models.Model):
     def __str__(self):
         return f"#{self.sequence} {self.name}"
 
+    def shows_partial(self):
+        """Partially Pass is an option of the checklist. A run that already uses it keeps it."""
+        return self.checklist.allow_partial or self.items.filter(result='partial').exists()
+
     def summary(self):
         from django.db.models import Count, Q
         agg = self.items.aggregate(
             total=Count('id'),
             passed=Count('id', filter=Q(result='pass')),
+            partial=Count('id', filter=Q(result='partial')),
             failed=Count('id', filter=Q(result='fail')),
             na=Count('id', filter=Q(result='na')),
         )
         return {
-            'pass': agg['passed'], 'fail': agg['failed'], 'na': agg['na'],
-            'pending': agg['total'] - agg['passed'] - agg['failed'] - agg['na'],
+            'pass': agg['passed'], 'partial': agg['partial'], 'fail': agg['failed'], 'na': agg['na'],
+            'pending': agg['total'] - agg['passed'] - agg['partial'] - agg['failed'] - agg['na'],
             'total': agg['total'],
         }
 
@@ -609,6 +615,7 @@ class ChecklistRunHeaderValue(models.Model):
 class ChecklistRunItem(models.Model):
     RESULT_CHOICES = (
         ('pass', 'Pass'),
+        ('partial', 'Partially Pass'),
         ('fail', 'Fail'),
         ('na', 'N/A'),
     )
