@@ -5,7 +5,7 @@ crispy-bootstrap5==2026.9
 dj-database-url==3.1.2
 Django==5.2.20
 django-crispy-forms==2.7
-django-widget-tweaks==1.6.0
+django-widget-tweaks==1.7.0
 environs==14.1.1
 et_xmlfile==2.0.0
 django-ratelimit==4.1.0  # imports as django_ratelimit
